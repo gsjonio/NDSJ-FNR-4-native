@@ -1,0 +1,9 @@
+[project]
+name = "ndsj-fnr-4-native"
+version = "0.1.0"
+description = "Local analysis tools for the Fight Night Round 4 PS3 native port."
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.poetry]
+package-mode = false

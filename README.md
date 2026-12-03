@@ -40,10 +40,11 @@ A cópia do jogo permanece local, de preferência fora do checkout. `local/` é 
 
 Mídia identificada como `BLUS30285`, `APP_VER/VERSION 01.00`, com concordância entre PARAM.SFO e PS3_DISC.SFB. Região comercial norte-americana inferida do Title ID. Atualizações instaladas fora do disco permanecem desconhecidas. EBOOT.BIN é SELF de varejo criptografado, revisão de chave 0x0001. O próximo experimento real depende do ELF descriptografado dessa cópia.
 
-O [inventário local](tools/inspect_disc.py) requer Python 3.11+ e 7-Zip. Execução a partir da raiz do projeto, ajustando os caminhos disponíveis no ambiente.
+O [inventário local](tools/inspect_disc.py) usa a venv dedicada gerenciada por Poetry e requer Python 3.11+ e 7-Zip. A [preparação do ambiente](docs/development-environment.md) registra o CPython independente e os comandos reproduzíveis. Execução a partir da raiz do projeto.
 
 ```powershell
-python tools/inspect_disc.py 'caminho/para/disco.iso' --seven-zip 'caminho/para/7z.exe'
+poetry install
+poetry run python tools/inspect_disc.py 'caminho/para/disco.iso' --seven-zip 'caminho/para/7z.exe'
 ```
 
 O resultado é gravado em `local/disc-inventory.json`, com hashes da ISO e dos três membros examinados. A [validação](specs/001-feasibility/validation.md) registra os comandos executados e a [auditoria](docs/ps3recomp-audit.md) descreve o teste PPU e as restrições do candidato.
