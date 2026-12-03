@@ -9,7 +9,7 @@
 
 ## Viabilidade
 
-- [ ] T012 — padronizar código e exceções em inglês, registrar DRY/SOLID/Clean Code e validar o inventário. F008.
+- [x] T012 — padronizar código e exceções em inglês, registrar DRY/SOLID/Clean Code e validar o inventário. F008. CLI, erros e relatório conferidos; hashes coincidem com a execução anterior.
 
 - [x] T005 — obter caminho local e identificar versão, formatos e hashes. F001. BLUS30285, mídia 01.00, SELF de varejo; hashes em `local/disc-inventory.json`. Região comercial inferida do Title ID; atualização instalada desconhecida.
 - [x] T006 — fixar revisão do candidato e auditar licença, código e toolchain. F003/F005. Auditoria inicial em `docs/ps3recomp-audit.md`; adoção do runtime condicionada à cobertura do jogo.

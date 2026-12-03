@@ -1,4 +1,4 @@
-"""Identifica a mídia de PS3 e grava os hashes apenas em local/ (Python 3.11+)."""
+"""Identify PS3 media and save hashes under local/ (Python 3.11+)."""
 
 import argparse
 import hashlib
@@ -16,7 +16,7 @@ MEMBERS = ("PS3_DISC.SFB", "PS3_GAME/PARAM.SFO", "PS3_GAME/USRDIR/EBOOT.BIN")
 def sfo_fields(data):
     magic, _, keys, values, count = struct.unpack_from("<4s4I", data)
     if magic != b"\0PSF" or not 20 + 16 * count <= keys <= values <= len(data):
-        raise ValueError("cabeçalho PARAM.SFO inválido")
+        raise ValueError("Invalid PARAM.SFO header")
     fields = {}
     for index in range(count):
         key, fmt, size, capacity, offset = struct.unpack_from("<HHIII", data, 20 + 16 * index)
@@ -25,25 +25,25 @@ def sfo_fields(data):
         if name in ("TITLE_ID", "TITLE", "APP_VER", "VERSION", "PS3_SYSTEM_VER", "CATEGORY"):
             start = values + offset
             if fmt != 0x0204 or size > capacity or start + size > len(data):
-                raise ValueError(f"campo PARAM.SFO inválido: {name}")
+                raise ValueError(f"Invalid PARAM.SFO field: {name}")
             fields[name] = data[start:start + size].rstrip(b"\0").decode("utf-8")
     if not fields.get("TITLE_ID"):
-        raise ValueError("TITLE_ID ausente em PARAM.SFO")
+        raise ValueError("Missing TITLE_ID in PARAM.SFO")
     return fields
 
 
 def sfb_title_id(data):
     if not data.startswith(b".SFB"):
-        raise ValueError("cabeçalho PS3_DISC.SFB inválido")
+        raise ValueError("Invalid PS3_DISC.SFB header")
     for pos in range(32, len(data) - 31, 32):
         key, offset, size = struct.unpack_from(">16sII", data, pos)
         if not key.strip(b"\0"):
             break
         if key.rstrip(b"\0") == b"TITLE_ID":
             if not size or offset + size > len(data):
-                raise ValueError("campo TITLE_ID inválido em PS3_DISC.SFB")
+                raise ValueError("Invalid TITLE_ID field in PS3_DISC.SFB")
             return data[offset:offset + size].rstrip(b"\0").decode("ascii")
-    raise ValueError("TITLE_ID ausente em PS3_DISC.SFB")
+    raise ValueError("Missing TITLE_ID in PS3_DISC.SFB")
 
 
 def executable_header(path):
@@ -54,7 +54,7 @@ def executable_header(path):
         return {"container": "SELF" if kind == 1 else "SCE", "key_revision": revision}
     if len(header) >= 16 and header.startswith(b"\x7fELF"):
         return {"container": "ELF"}
-    return {"container": "desconhecido"}
+    return {"container": "unknown"}
 
 
 def fingerprint(path):
@@ -70,20 +70,20 @@ def inspect(iso, seven_zip, work):
     fields = sfo_fields(sfo.read_bytes())
     disc_id = sfb_title_id(sfb.read_bytes())
     if disc_id.replace("-", "") != fields["TITLE_ID"]:
-        raise ValueError("TITLE_ID divergente entre PS3_DISC.SFB e PARAM.SFO")
+        raise ValueError("TITLE_ID mismatch between PS3_DISC.SFB and PARAM.SFO")
     return {
         "iso": fingerprint(iso),
         "sfo": fields,
         "sfb_title_id": disc_id,
         "eboot": executable_header(eboot),
-        "membros": {member: fingerprint(work / Path(member).name) for member in MEMBERS},
+        "members": {member: fingerprint(work / Path(member).name) for member in MEMBERS},
     }
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("iso", type=Path)
-    parser.add_argument("--seven-zip", default="7z", help="caminho do 7z.exe")
+    parser.add_argument("--seven-zip", default="7z", help="path to 7z.exe")
     args = parser.parse_args()
     LOCAL.mkdir(exist_ok=True)
     report = LOCAL / "disc-inventory.json"

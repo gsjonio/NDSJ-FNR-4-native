@@ -86,3 +86,13 @@ Esse ensaio fornece evidência sintética da tradução PPU. Build do runtime co
 ## Dado indispensável para continuar
 
 Caminho do ELF descriptografado da mesma cópia BLUS30285, ou de ferramenta local já configurada para obtê-lo. Com isso, retomar T008 e produzir o inventário que orientará o experimento real. A pergunta foi encaminhada ao usuário durante a execução.
+
+## Padronização do código em inglês
+
+F008/T012, em 03/12/2026. Convenções registradas no microcommit `6ef731a` antes da implementação.
+
+Docstring, ajuda da CLI e exceções do inventário foram traduzidas para inglês. O JSON usa `members` e a classificação de formato desconhecido usa `unknown`. As funções existentes mantêm responsabilidades de parsing, leitura, hash e gravação, com aplicação proporcional de DRY, SOLID e Clean Code.
+
+O inventário foi executado novamente pelo mesmo comando registrado acima. O relatório foi comparado ao anterior após a renomeação de `membros` para `members`. Identificação, tamanhos e hashes coincidiram integralmente. A ajuda da CLI, três mensagens de exceção em entradas inválidas e a classificação `unknown` foram verificadas. O código Python contém apenas caracteres ASCII.
+
+O primeiro comando de verificação tentou iniciar o Python interno do LibreOffice via `sys.executable` e recebeu WinError 5. A verificação completa passou usando o wrapper `C:/Program Files/LibreOffice/program/python.exe`, já utilizado nos comandos anteriores.
