@@ -1,0 +1,14 @@
+# Instruções do projeto
+
+- Comunique-se em português claro.
+- Siga a constituição em `.specify/memory/constitution.md` e o incremento ativo.
+- Alvo: Fight Night Round 4 PS3, Windows x64, luta de exibição offline.
+- Prefira a menor mudança útil. Não criar launcher, serviços ou frameworks sem necessidade.
+- Especifique antes de implementar comportamento; registre evidências depois.
+- Diferencie scaffold, teste sintético, boot, menu e jogo funcional.
+- Não executar emuladores sem autorização específica nem aceitá-los como dependência final.
+- Não inventar resultados, hashes, offsets, imports, engine ou ferramentas disponíveis.
+- Material original e derivado do jogo fica local, fora do Git.
+- Revise `git diff --cached` e `git ls-files` antes de publicar.
+- Verifique licença e fixe revisão antes de integrar código externo.
+- Execute tarefas autorizadas sem confirmações repetidas. Pergunte apenas por dados indispensáveis ou mudança de escopo.
