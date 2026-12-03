@@ -116,3 +116,21 @@ O ambiente dedicado em `.venv/` foi criado a partir desse CPython. Poetry 2.2.1 
 O sandbox bloqueou a leitura da configuração padrão do Poetry no perfil do usuário. Lock, check, install e teste PPU foram executados com a permissão de ambiente concedida. A comparação do inventário nesse contexto recebeu erro de acesso ao JSON local. A verificação passou dentro do sandbox com `POETRY_CONFIG_DIR` e `POETRY_CACHE_DIR` apontando para diretórios sob `local/`.
 
 O uso inicial do Python do LibreOffice permanece registrado como histórico. A preparação atual é descrita e validada com CPython independente e Poetry.
+
+## Refatoração de legibilidade do inventário
+
+T014/F008, em 03/12/2026. Especificação registrada em `89da061` antes da implementação.
+
+Layouts e tamanhos binários foram nomeados com `struct.Struct`. A validação de SFO agora verifica separadamente assinatura, fim da tabela de entradas, ordem das tabelas e limite do arquivo. Offsets, nomes de campos, tamanhos e limites intermediários usam nomes descritivos. Extração e escrita do relatório foram expandidas em etapas, com reaproveitamento do mapeamento de caminhos extraídos.
+
+Foram adicionados testes sintéticos originais em `tests/test_inspect_disc.py` para os limites refatorados. Execução com Poetry e CPython 3.13.17 x64.
+
+```powershell
+poetry run python -m unittest discover -s tests -v
+```
+
+Resultado de 18 testes aprovados. Cobertura de cabeçalhos SFO/SFB, registros e valores truncados, formato de texto, capacidade de valores, identificador obrigatório e classificação SELF/SCE/ELF/desconhecido.
+
+Uma comparação local com a implementação anterior executou 737 entradas sintéticas, incluindo truncamentos e mutações com semente 42. Todos os valores retornados e os tipos e mensagens de exceção coincidiram.
+
+O inventário foi executado novamente pelo ponto de entrada da CLI usando `poetry run python tools/inspect_disc.py` com a ISO local e o 7-Zip já registrado. O JSON completo coincidiu com a cópia anterior, incluindo metadados, tamanhos e hashes. Uma entrada ISO ausente retornou erro e preservou o relatório válido byte a byte. Configuração e cache locais do Poetry foram usados conforme a seção anterior.
