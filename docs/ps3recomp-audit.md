@@ -4,7 +4,9 @@ Data de execução local: 03/12/2026. Requisito F003, investigação parcial de 
 
 Revisão avaliada de [ps3recomp](https://github.com/sp00nznet/ps3recomp/tree/e85647a33ce5f9391788f0e3f52ab395a7fe6a89) fixada em `e85647a33ce5f9391788f0e3f52ab395a7fe6a89`. Checkout de experimento em `local/ps3recomp`. As alterações geradas pelo teste em `scratch/` permanecem nesse checkout.
 
-## Teste PPU executado
+## Teste PPU inicial
+
+Registro histórico da primeira execução. O ambiente atual usa CPython independente e Poetry, conforme revalidação abaixo.
 
 Windows 11 x64, build 26300. Python 3.12.13 já disponível no LibreOffice. MSVC x64 19.50.35723, localizado pelo próprio teste via `vcvars64.bat`. Execução a partir da raiz do projeto.
 
@@ -18,6 +20,10 @@ if ($LASTEXITCODE -ne 0) { throw 'Teste PPU falhou' }
 O teste gerou 1.202 casos, compilou `scratch/ppu_conformance.cpp` com `cl /O1 /W3` e executou o binário. Resultado observado: 1.533 verificações passaram, zero falhas e zero casos pulados. `dumpbin /headers` confirmou PE32+ com máquina x64. O log e o executável permanecem em `local/ps3recomp/scratch/`.
 
 O compilador emitiu avisos C4244 no cabeçalho `runtime/ppu/ppu_vmx.h`. O teste retornou zero. O escopo executado cobre instruções sintéticas, operações VMX e verificações de barreiras conforme o conjunto desse teste. A cobertura de instruções do FNR4 depende da análise do executável.
+
+## Revalidação com Poetry
+
+Em 03/12/2026, o mesmo teste foi repetido com `poetry run python local/ps3recomp/tools/test_ppu_lift.py`, usando Poetry 2.2.1 e CPython 3.13.17 x64 independente na `.venv` dedicada. Resultado observado de 1.533 verificações aprovadas, zero falhas, zero casos pulados e saída zero. A [preparação do ambiente](development-environment.md) contém os comandos atuais.
 
 ## Execução nativa e riscos
 

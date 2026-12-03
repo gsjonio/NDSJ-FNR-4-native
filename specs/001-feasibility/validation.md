@@ -33,6 +33,8 @@ Foi usada a ISO local em modo de leitura. Três membros foram extraídos para `l
 
 ## Comandos e ambiente
 
+Registro histórico da primeira rodada. Os comandos correntes usam Poetry e estão na seção de correção do ambiente ao final deste documento.
+
 Windows 11 x64, build 26300. Python 3.12.13 do LibreOffice. 7-Zip 26.01 x64 já disponível com NVIDIA App. O launcher `py` informou ausência de Python instalado. Os executáveis usados abaixo foram encontrados e executados neste ambiente.
 
 Execução a partir da raiz do projeto.
@@ -96,3 +98,21 @@ Docstring, ajuda da CLI e exceções do inventário foram traduzidas para inglê
 O inventário foi executado novamente pelo mesmo comando registrado acima. O relatório foi comparado ao anterior após a renomeação de `membros` para `members`. Identificação, tamanhos e hashes coincidiram integralmente. A ajuda da CLI, três mensagens de exceção em entradas inválidas e a classificação `unknown` foram verificadas. O código Python contém apenas caracteres ASCII.
 
 O primeiro comando de verificação tentou iniciar o Python interno do LibreOffice via `sys.executable` e recebeu WinError 5. A verificação completa passou usando o wrapper `C:/Program Files/LibreOffice/program/python.exe`, já utilizado nos comandos anteriores.
+
+## Correção do ambiente Python e adoção do Poetry
+
+T013/F003, em 03/12/2026. Especificação registrada em `6f5e3e5` e ampliada para Poetry em `7cb4f40`.
+
+Foi preparado CPython 3.13.17 x64 independente, pacote NuGet `python` publicado por Python Software Foundation. Versão impressa pelo executável contém `tags/v3.13.17:64e080d`. Metadados e licença PSF foram conferidos, assim como a assinatura Authenticode válida do executável. Origem, hash observado e comandos estão no [ambiente de desenvolvimento](../../docs/development-environment.md).
+
+O ambiente dedicado em `.venv/` foi criado a partir desse CPython. Poetry 2.2.1 foi instalado em ambiente de ferramenta separado em `local/poetry-env/`. `poetry.toml` fixa `virtualenvs.in-project = true`. `pyproject.toml` declara modo de ferramentas e `poetry.lock` registra o conjunto atual, que usa biblioteca padrão.
+
+- `poetry env info --path` apontou para a `.venv` do projeto.
+- `poetry lock`, `poetry check --lock` e `poetry install` terminaram com saída zero.
+- `poetry run python` confirmou versão 3.13.17, executável em `.venv/Scripts/python.exe` e base em `local/toolchains/python.3.13.17/tools`.
+- O inventário foi reexecutado por subprocesso do Python da venv, sob `poetry run`. Metadados, tamanhos e hashes coincidiram integralmente com o relatório anterior.
+- O teste PPU repetido sob `poetry run` compilou e executou os 1.202 casos. Resultado de 1.533 verificações aprovadas, zero falhas, zero casos pulados e saída zero.
+
+O sandbox bloqueou a leitura da configuração padrão do Poetry no perfil do usuário. Lock, check, install e teste PPU foram executados com a permissão de ambiente concedida. A comparação do inventário nesse contexto recebeu erro de acesso ao JSON local. A verificação passou dentro do sandbox com `POETRY_CONFIG_DIR` e `POETRY_CACHE_DIR` apontando para diretórios sob `local/`.
+
+O uso inicial do Python do LibreOffice permanece registrado como histórico. A preparação atual é descrita e validada com CPython independente e Poetry.
