@@ -40,3 +40,5 @@ A investigação aceita a ISO no checkout ou um caminho externo. Para esta rodad
 Para F003, executar no Windows x64 um teste do tradutor PPU da revisão fixa com instruções sintéticas e resultados esperados. Registrar separadamente geração, compilação e execução. Para F005, localizar no código do candidato os desvios para interpretação antes de escolher qualquer runtime.
 
 Para F008, padronizar o inventário existente. O JSON passa a usar `members` e a classificação desconhecida passa a ser `unknown`. Relatórios locais anteriores podem ser regenerados pelo mesmo comando. Confirmar a identificação e os hashes após a alteração, além das mensagens de erro e ajuda da CLI.
+
+Para F003, substituir o Python fornecido com LibreOffice por uma distribuição CPython independente e identificada, com ambiente virtual do projeto. Reexecutar o inventário e o ensaio PPU usando `.venv/Scripts/python.exe` e comparar os resultados. Preservar os registros históricos com o ambiente em que foram executados.

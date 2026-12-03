@@ -37,3 +37,5 @@ Usar a listagem ISO do 7-Zip e ler apenas os membros de identificação e o exec
 Avaliar ps3recomp em checkout separado dentro de `local/`. Preferir o teste de conformidade PPU fornecido nessa revisão. Exigir execução do binário gerado e conferir o total de casos; geração isolada ou teste pulado não satisfaz esse aceite.
 
 Padronizar em inglês as strings da ferramenta de inventário para F008. Preservar as responsabilidades de leitura, parsing, hash e gravação já separadas em funções. Validar pelo ponto de entrada da CLI e por entradas inválidas.
+
+Para corrigir o ambiente de F003, obter CPython Windows x64 por uma distribuição indicada na documentação oficial, fixar a versão e registrar origem, licença e hash local. Usar `local/` para a distribuição e `.venv/` para o ambiente virtual. Executar os ensaios pelo Python da venv e documentar a substituição dos comandos do LibreOffice.
