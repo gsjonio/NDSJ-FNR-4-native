@@ -174,3 +174,17 @@ Foram executados 15 casos de fronteira e 1.024 entradas de 64 bits produzidas co
 Resultado observado de `Real PPU leaf: 1039 cases passed, full context checked`, saída zero. O comando foi repetido usando o script versionado e apresentou o mesmo resultado. Logs de compilação/execução, driver, binário e hashes ficam em `local/analysis-blus30285/leaf/`.
 
 O ensaio valida a execução isolada do corpo dessa função real para o conjunto de entradas. O propósito de alto nível permanece desconhecido. A referência é a semântica das instruções escolhidas. Comparação com hardware, execução do caller, ABI/TOC de chamadas maiores, memória convidada, ponto flutuante, SPU, boot, menu e luta permanecem pendentes.
+
+## Apresentação pública do README
+
+T016/F009, em 03/12/2026. Especificação registrada em `6237396` antes da edição. A revisão mantém o idioma português e apresenta objetivo, estado verificável, navegação, abordagem técnica, ambiente, comandos, roadmap, contribuição e licença.
+
+A referência estrutural é Best-README-Template, cuja licença Unlicense foi consultada. UnleashedRecomp e Zelda64Recomp foram consultados para organização de requisitos, arquivos locais e desenvolvimento. O texto foi escrito para o estado atual deste projeto, com créditos no README. [Template](https://github.com/othneildrew/Best-README-Template) · [Licença do template](https://github.com/othneildrew/Best-README-Template/blob/main/LICENSE.txt) · [UnleashedRecomp](https://github.com/hedge-dev/UnleashedRecomp) · [Zelda64Recomp](https://github.com/Zelda64Recomp/Zelda64Recomp).
+
+Foram conferidos 31 links e âncoras locais, incluindo navegação HTML, índice Markdown e referências a seções de outros documentos. Cercas de código foram verificadas, assim como a remoção dos campos genéricos do template e a correspondência dos resultados apresentados com as evidências existentes.
+
+Os comandos `poetry install`, `poetry check --lock`, `poetry env info --path` e `poetry run python -m unittest discover -s tests -v` foram executados. Todos retornaram zero, a venv permaneceu dedicada ao projeto e os 18 testes passaram. Configuração e cache locais do Poetry foram usados no sandbox conforme o guia de ambiente.
+
+Os caminhos de ISO e 7-Zip no README são exemplos de configuração. Os ensaios com jogo continuam condicionados aos arquivos locais e aos pré-requisitos descritos. Os resultados da função real foram preservados como evidência já registrada nesta validação.
+
+A primeira frase de `docs/roadmap.md` foi corrigida para refletir a análise do ELF e o ensaio real já executados. O aviso inicial do README informa os marcos pendentes de inicialização, menu e luta.

@@ -1,6 +1,6 @@
 # Roadmap mínimo
 
-Não há estimativa de prazo: a cópia ainda não foi analisada. Cada marco tem aceite próprio.
+A mídia e o ELF foram analisados, e uma função real foi executada isoladamente no Windows x64. A avaliação de cobertura do MVP continua em andamento. Cada marco tem aceite próprio.
 
 | Marco | Resultado | Critério para avançar |
 | --- | --- | --- |
