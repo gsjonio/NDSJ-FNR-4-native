@@ -44,3 +44,5 @@ Para F008, padronizar o inventário existente. O JSON passa a usar `members` e a
 Para F003, substituir o Python fornecido com LibreOffice por uma distribuição CPython independente e identificada, com ambiente virtual do projeto. Reexecutar o inventário e o ensaio PPU usando `.venv/Scripts/python.exe` e comparar os resultados. Preservar os registros históricos com o ambiente em que foram executados.
 
 Gerenciar a venv dedicada com Poetry, conforme solicitação do usuário. Versionar `pyproject.toml`, `poetry.toml` e `poetry.lock`. Usar `poetry run` nos comandos correntes e confirmar que o ambiente resolvido é `.venv`.
+
+Para F008, refatorar `tools/inspect_disc.py` para leitura direta da lógica. Nomear layouts e tamanhos dos registros binários, offsets e limites intermediários. Substituir validações com comparações encadeadas e expressões densas por etapas explícitas. Preservar CLI, funções de entrada existentes, JSON, hashes e rejeição de metadados inválidos. Verificar os limites de SFO/SFB com dados sintéticos e comparar o inventário real antes e depois.

@@ -3,6 +3,7 @@
 - Comunique-se em português claro.
 - Escreva código, identificadores, comentários, docstrings, mensagens e exceções em inglês.
 - Aplique DRY, SOLID e Clean Code com responsabilidades claras, reaproveitamento de lógica e abstrações proporcionais ao problema.
+- Prefira nomes descritivos, constantes para estruturas binárias e validações explícitas. Deixe a lógica legível para revisão, com cálculos intermediários nomeados e condições simples.
 - Use Poetry para gerenciar o ambiente Python dedicado em `.venv/` e execute as ferramentas com `poetry run`.
 - Siga a constituição em `.specify/memory/constitution.md` e o incremento ativo.
 - Alvo: Fight Night Round 4 PS3, Windows x64, luta de exibição offline.

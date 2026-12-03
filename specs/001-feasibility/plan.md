@@ -41,3 +41,5 @@ Padronizar em inglês as strings da ferramenta de inventário para F008. Preserv
 Para corrigir o ambiente de F003, obter CPython Windows x64 por uma distribuição indicada na documentação oficial, fixar a versão e registrar origem, licença e hash local. Usar `local/` para a distribuição e `.venv/` para o ambiente virtual. Executar os ensaios pelo Python da venv e documentar a substituição dos comandos do LibreOffice.
 
 Instalar Poetry em ambiente de ferramenta separado sob `local/`, configurar `virtualenvs.in-project = true` e adotar a venv já criada. Declarar o projeto como ambiente de ferramentas com `package-mode = false`. As ferramentas atuais usam biblioteca padrão. Validar lock, instalação, inventário e ensaio PPU por Poetry.
+
+A refatoração de legibilidade usa `struct.Struct` para nomear layouts e obter seus tamanhos. Separar cálculos de limites das decisões que os validam. Tornar os caminhos de extração e gravação explícitos e reaproveitar o mapeamento de membros extraídos. Testes de regressão devem cobrir limites válidos e inválidos e o relatório completo da mídia.
