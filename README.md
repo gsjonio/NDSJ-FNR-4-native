@@ -4,7 +4,7 @@ Repositório: [gsjonio/NDSJ-FNR-4-native](https://github.com/gsjonio/NDSJ-FNR-4-
 
 Pesquisa de um port nativo mínimo de **Fight Night Round 4 para PlayStation 3**, com alvo inicial em **Windows x64**.
 
-**Estado atual: preparação e estudo de viabilidade. Não existe jogo executável, recompilação validada ou compatibilidade confirmada neste projeto.**
+**Estado atual: estudo de viabilidade. Mídia identificada e teste sintético PPU executado no Windows x64. Boot, menu e luta do jogo permanecem pendentes.**
 
 ## Objetivo mínimo
 
@@ -38,6 +38,14 @@ PPU/SPU traduzidos antes da execução e compilados para o PC, com serviços nat
 
 A cópia do jogo permanece local, de preferência fora do checkout. `local/` é uma alternativa ignorada. ISO, executáveis, firmware, chaves, assets, dumps e código traduzido do jogo não pertencem ao Git público. O .gitignore não substitui revisão antes de publicar.
 
-Title ID, região, atualização, hashes e estado do executável ainda são desconhecidos. Ter uma ISO não significa que seu executável já esteja utilizável pelo recompilador.
+Mídia identificada como `BLUS30285`, `APP_VER/VERSION 01.00`, com concordância entre PARAM.SFO e PS3_DISC.SFB. Região comercial norte-americana inferida do Title ID. Atualizações instaladas fora do disco permanecem desconhecidas. EBOOT.BIN é SELF de varejo criptografado, revisão de chave 0x0001. O próximo experimento real depende do ELF descriptografado dessa cópia.
+
+O [inventário local](tools/inspect_disc.py) requer Python 3.11+ e 7-Zip. Execução a partir da raiz do projeto, ajustando os caminhos disponíveis no ambiente.
+
+```powershell
+python tools/inspect_disc.py 'caminho/para/disco.iso' --seven-zip 'caminho/para/7z.exe'
+```
+
+O resultado é gravado em `local/disc-inventory.json`, com hashes da ISO e dos três membros examinados. A [validação](specs/001-feasibility/validation.md) registra os comandos executados e a [auditoria](docs/ps3recomp-audit.md) descreve o teste PPU e as restrições do candidato.
 
 Projeto independente, sem afiliação à EA ou à Sony. A licença cobre apenas contribuições originais deste repositório.

@@ -1,45 +1,88 @@
 # Validação — 001
 
-Data inicial: 2026-12-03.
-
-## Evidência disponível
-
-- Usuário confirmou que sua ISO é da versão PlayStation 3.
-- Usuário pediu escopo menor que o PORTHEON.
-- Pesquisa primária documentada em `docs/research.md`.
-- Documentos e política de arquivos locais preparados.
-
-## Não executado
-
-- Leitura da ISO, identificação de Title ID/região/update ou cálculo de hashes.
-- Extração/análise de executáveis ou assets.
-- Build de ps3recomp ou auditoria de uma revisão fixa.
-- Teste sintético, recompilação de função real, boot, menu ou luta.
-- Medição de desempenho, fidelidade ou compatibilidade.
+Data da rodada: 2026-12-03. Requisitos F001–F003 e investigação parcial de F005/F006.
 
 ## Resultado atual
 
-**Viabilidade técnica ainda não determinada.** O scaffold documenta o processo e não é um port.
+Decisão provisória de continuidade: **bloqueado para tradução de função real pela ausência de ELF descriptografado utilizável**. A identificação da mídia e o ensaio PPU foram concluídos. A viabilidade do MVP depende do inventário de imports, SPU e gráficos e da resolução das lacunas encontradas. T008–T011 continuam abertas.
 
-Não há falha do jogo observada: ele ainda não foi testado.
+| Marco | Evidência atual |
+| --- | --- |
+| Preparação | Constituição e SDD existentes, especificação refinada antes da implementação |
+| Identificação da mídia | BLUS30285, APP_VER e VERSION 01.00, Title ID concordante em SFO/SFB |
+| Teste sintético | Tradutor PPU compilado para x64 e executado, 1.533 verificações passaram |
+| Função real | Pendente de ELF utilizável |
+| Boot / menu / luta | Pendentes |
+| Desempenho do jogo | Pendente de execução real e medição |
 
-## Verificação do scaffold
+## Identificação local
 
-- `git diff --cached --check`: sem erros de whitespace.
-- Inventário Git: 18 arquivos, todos texto UTF-8; nenhum binário do jogo.
-- Verificação dos links Markdown locais: nenhum destino ausente.
-- `git check-ignore`: confirmou exclusão de exemplos de ISO, EBOOT, firmware, código gerado, pasta local e `.env`.
-- Nenhum teste de runtime foi executado, pois esta entrega contém documentação e configuração Git.
-- Publicação remota confirmada em [gsjonio/NDSJ-FNR-4-native](https://github.com/gsjonio/NDSJ-FNR-4-native), com visibilidade pública e branch `main`.
-- Estrutura inicial publicada no commit `b54bce0eb90e468ba20a3333094628a4e498d22f`; a atualização deste registro conclui a tarefa T004.
+A ISO encontrada no checkout possui 4.755.423.232 bytes. SHA-256 calculado inicialmente com Get-FileHash e recalculado pela ferramenta de inventário, com resultados iguais. Todos os hashes ficam em `local/disc-inventory.json`.
 
-## Modelo para próximos registros
+- Título em PARAM.SFO: FIGHT NIGHT ROUND 4.
+- TITLE_ID: BLUS30285. PS3_DISC.SFB contém BLUS-30285.
+- APP_VER e VERSION: 01.00. CATEGORY: DG.
+- PS3_SYSTEM_VER: 02.7600, valor de requisito da mídia.
+- Região comercial norte-americana inferida do Title ID.
+- Atualização instalada no console: desconhecida.
+- EBOOT.BIN: 18.743.896 bytes, contêiner SELF, key revision 0x0001.
+- `unfself.py --info` da revisão fixa classificou o contêiner como varejo criptografado. A ferramenta oferece reconstrução de fSELF de debug com revisão 0x8000. O cabeçalho ELF interno visível identifica ELF64 big-endian, máquina 21 (PowerPC64). Os segmentos de código continuam sem análise.
+- A listagem ISO contém 73 arquivos e 27 diretórios. PRX e imagens SPU embutidas ou em arquivos de recursos permanecem por investigar.
 
-- Requisito / tarefa:
-- Commit do projeto e dependências:
-- Versão da cópia (sem anexar dados):
-- Ambiente e comando:
-- Resultado observado:
-- Sintético ou jogo real:
-- Limitações:
-- Decisão / próximo passo:
+Foi usada a ISO local em modo de leitura. Três membros foram extraídos para `local/media-check` para inspeção, e a ferramenta final usa diretório temporário sob `local/`. O SHA-256 da ISO após a inspeção coincidiu com o inicial.
+
+## Comandos e ambiente
+
+Windows 11 x64, build 26300. Python 3.12.13 do LibreOffice. 7-Zip 26.01 x64 já disponível com NVIDIA App. O launcher `py` informou ausência de Python instalado. Os executáveis usados abaixo foram encontrados e executados neste ambiente.
+
+Execução a partir da raiz do projeto.
+
+```powershell
+& 'C:/Program Files/LibreOffice/program/python.exe' tools/inspect_disc.py (Get-Item *.iso).FullName --seven-zip 'C:/Program Files/NVIDIA Corporation/NVIDIA App/7z.exe'
+if ($LASTEXITCODE -ne 0) { throw 'Inventário falhou' }
+
+& 'C:/Program Files/LibreOffice/program/python.exe' local/ps3recomp/tools/unfself.py local/media-check/PS3_GAME/USRDIR/EBOOT.BIN --info
+```
+
+Inventário retornou zero, cruzou Title ID de SFO/SFB e gravou JSON local. Inspeção de SELF retornou zero em modo informativo. O comando `tar -tf` falhou com erro de biblioteca LZMA. A listagem e extração explícitas com `-tiso` no 7-Zip funcionaram.
+
+Nove verificações sintéticas adicionais passaram para o inventário. Foram exercitados SFO válido, SFO vazio, magic incorreto, tamanho de valor fora dos limites, SFB válido, offset SFB fora dos limites e classificação de cabeçalhos ELF, SELF e desconhecido. O ensaio com ISO ausente retornou código 1 e preservou o relatório válido anterior.
+
+## Revisão fixa e ensaio PPU
+
+ps3recomp em `e85647a33ce5f9391788f0e3f52ab395a7fe6a89`, licença principal MIT conferida antes do ensaio. Ferramenta do projeto no commit `bb1f1af`, precedida pela especificação `5ebfa16`.
+
+```powershell
+git -C local/ps3recomp rev-parse HEAD
+$env:CI = '1'
+$env:PYTHONIOENCODING = 'utf-8'
+& 'C:/Program Files/LibreOffice/program/python.exe' local/ps3recomp/tools/test_ppu_lift.py
+if ($LASTEXITCODE -ne 0) { throw 'Teste PPU falhou' }
+```
+
+Resultado observado: 1.202 casos gerados, 1.533 verificações passaram, zero falhas, zero casos pulados, saída zero. MSVC 19.50.35723 compilou e executou o código gerado. `dumpbin /headers` confirmou máquina x64 e PE32+. O log contém avisos C4244 em ppu_vmx.h.
+
+Esse ensaio fornece evidência sintética da tradução PPU. Build do runtime completo e validação SPU continuam pendentes. A [auditoria](../../docs/ps3recomp-audit.md) registra os caminhos de interpretação encontrados e as licenças dos componentes.
+
+## Matriz de lacunas
+
+| Subsistema | Evidência do jogo | Cobertura verificada | Lacuna e próximo experimento |
+| --- | --- | --- | --- |
+| PPU / VMX / ABI | Cabeçalho ELF interno PowerPC64 big-endian | Conformidade sintética do candidato | Obter ELF utilizável e selecionar função real com entradas/saídas conhecidas |
+| Imports / threads / arquivos | Pendente de análise dos segmentos | Pendente | Inventariar NIDs e percurso de inicialização |
+| SPU / SPURS / DMA | Pendente de análise dos segmentos e recursos | Código do candidato contém interpretação SPU | Identificar imagens, overlays e destinos, demonstrar cobertura antecipada |
+| RSX / shaders | Nome de arquivo de shaders observado na listagem | Pendente | Identificar formatos e chamadas efetivamente usados |
+| Áudio / controle | Arquivos de áudio observados na listagem | Pendente | Confirmar APIs e recursos no executável |
+
+## Revisão Git e histórico
+
+- Microcommit `5ebfa16` especificou a identificação local e o aceite do ensaio PPU.
+- Microcommit `bb1f1af` implementou o inventário.
+- `git diff --cached --check` e revisão do diff da ferramenta passaram.
+- `git ls-files` revisado. ISO, membros extraídos e checkout externo ficam ignorados.
+- A preparação inicial foi publicada em `b54bce0eb90e468ba20a3333094628a4e498d22f`, com registro em `0c9be41`.
+- Os microcommits desta rodada foram preparados para o histórico local.
+
+## Dado indispensável para continuar
+
+Caminho do ELF descriptografado da mesma cópia BLUS30285, ou de ferramenta local já configurada para obtê-lo. Com isso, retomar T008 e produzir o inventário que orientará o experimento real. A pergunta foi encaminhada ao usuário durante a execução.

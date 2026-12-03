@@ -29,3 +29,10 @@ Sem CLI, frameworks de processo ou geração de documentos desnecessários. Spec
 Data: 2026-12-03. Estado: adotada.
 Publicar apenas contribuições originais, documentação e metadados revisados. Dados originais, traduções automáticas do jogo e dumps ficam locais.
 MIT para contribuições originais do scaffold; dependências futuras retêm suas licenças e exigem avaliação antes da incorporação.
+
+## D006 — revisão fixa para ensaio PPU
+
+Data: 2026-12-03. Estado: adotada para o experimento.
+Fixar ps3recomp em `e85647a33ce5f9391788f0e3f52ab395a7fe6a89`. O conjunto PPU passou após compilação e execução no Windows x64. Manter o checkout sob `local/` e avaliar a integração após identificar as dependências reais do jogo.
+
+A auditoria localizou interpretação SPU em `spu_channels.c`, inclusive um desvio independente de `SPU_INTERP_UNLIFTED`. A escolha do runtime requer demonstrar execução antecipada ou substituições equivalentes para os percursos usados pelo FNR4. Evidências e licenças na [auditoria](ps3recomp-audit.md).
