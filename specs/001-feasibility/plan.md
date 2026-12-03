@@ -55,3 +55,7 @@ Para F009, consultar Best-README-Template, UnleashedRecomp e Zelda64Recomp. Adap
 Para a legibilidade de `verify_ppu_leaf.py`, manter a representação de seleção e os helpers do candidato. Reutilizar layouts `struct.Struct` nomeados para instruções, imediato e cabeçalho PE. Extrair as etapas de compilação, leitura x64 e execução hoje concentradas em `main`. Comparar o corpus com a implementação anterior e conferir resultados e rejeições com entradas sintéticas, além da execução real.
 
 Antes de remover a venv local, validar o ambiente externo com os 18 testes, inventário e ensaio nativo de 1.039 casos. Conferir que o alvo da remoção é exatamente a pasta `.venv` deste checkout. Registrar a decisão de linguagem e atualizar as instruções correntes, preservando as evidências históricas.
+
+Para T009, obter LLVM 22.1.8 do release oficial e conferir o hash registrado pela CI da revisão fixa do candidato. Extrair a ferramenta sob `local/toolchains/`, reutilizar MSVC/Windows SDK e CMake/Ninja já localizados. Configurar e compilar o runtime com testes nativos selecionados. Manter código externo e saídas em `local/`.
+
+Em paralelo lógico à compilação, usar as ferramentas de análise existentes para percorrer a entrada PPU e a tabela de imports. Registrar o grafo inicial, a relação NID/handler e a avaliação das 13 imagens SPU de conteúdo distinto. Usar Python somente para automatizar essas ferramentas e consolidar evidências. Decidir o menor experimento de boot a partir das lacunas observadas.

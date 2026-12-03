@@ -21,6 +21,9 @@
 - [x] T007 — executar teste sintético e registrar resultado. F003. Conformidade PPU compilada e executada no Windows x64, 1.533 verificações passaram.
 - [x] T008 — confirmar executável utilizável; identificar imports, funções e imagens SPU. F001/F004. ELF recebido e validado, inventário estático inicial de 331 imports, 28.958 entradas de função por OPD e 15 imagens SPU.
 - [ ] T009 — avaliar cobertura, caminhos de CPU e lacunas do MVP. F004/F005. Depende de T006/T008.
+- [ ] T019 — compilar o runtime C/C++ da revisão auditada e executar testes nativos selecionados. F003/F005.
+- [ ] T020 — rastrear a entrada PPU e cruzar imports com os handlers do candidato. F004/F005.
+- [ ] T021 — avaliar a tradução antecipada das imagens SPU extraídas e consolidar lacunas para o boot. F005/F006.
 - [x] T010 — especificar experimento de função real com entradas/saídas conhecidas. F005/F006. Função inteira de três instruções, soma/truncamento/retorno, com oráculo independente. Avaliação inicial de T009 permite esse ensaio delimitado.
 - [x] T015 — traduzir, compilar e executar a função real selecionada e registrar limites. F005/F006. Código nativo x64 executado, 1.039 casos e preservação do contexto PPU conferidos.
 - [ ] T011 — registrar decisão de continuidade e menor incremento seguinte. F006/F007. Decisão provisória registrada na validação; decisão final depende de T008–T010.

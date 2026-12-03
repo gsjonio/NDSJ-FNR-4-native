@@ -60,6 +60,12 @@ Selecionar uma função identificada pela OPD com três instruções, adição i
 
 O aceite do experimento exige traduzir essas instruções reais com a revisão fixa do candidato, compilar o corpo emitido com os helpers e contexto PPU dessa revisão e executar no Windows x64. Comparar entradas de fronteira e entradas determinísticas de 64 bits com um oráculo Python que aplica soma e módulo de 32 bits. Conferir preservação do restante do contexto. Registrar separadamente leitura big-endian, tradução, compilação e execução. O ensaio cobre uma função inteira sem acesso à memória, chamadas ou ponto flutuante.
 
+## Avaliação do percurso de inicialização e do runtime
+
+Para T009/F003–F005, rastrear estaticamente o ponto de entrada do ELF, suas primeiras chamadas diretas e imports observados, registrando saltos indiretos e limites da análise. Comparar NIDs com a tabela de handlers gerada pela revisão auditada. Avaliar as imagens SPU extraídas e registrar instruções ou mecanismos ainda sem cobertura antecipada demonstrada.
+
+Preparar LLVM 22.1.8 x64, revisão de ferramenta usada pela CI do candidato, com licença e SHA-256 conferidos. Usar CMake/Ninja disponíveis para compilar o runtime C/C++ da revisão fixa, em diretório local ignorado. Registrar opções de codecs, gráficos e presença de interpretação SPU no build. Testes selecionados devem exercitar componentes nativos com dados sintéticos. O aceite dessa compilação é a biblioteca produzida e os resultados desses testes.
+
 ## Apresentação pública
 
 Reorganizar o README em português usando Best-README-Template como referência de estrutura e READMEs de recompilação estática como referência de apresentação. Usar texto original e evidências locais. Identificar pré-requisitos por ferramenta e distinguir o ensaio isolado dos marcos de boot, menu e luta. Conferir links, âncoras e comandos públicos de configuração e teste.
