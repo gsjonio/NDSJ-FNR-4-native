@@ -32,5 +32,6 @@ Este plano não solicita criação de subagentes; tarefas independentes podem se
 
 ## Ferramentas
 
-Candidato: ps3recomp. Toolchain, versão de Python, compilador e comandos serão registrados após inspeção do commit.
-Nenhum comando de build do jogo é prescrito enquanto não houver configuração validada.
+Usar a listagem ISO do 7-Zip e ler apenas os membros de identificação e o executável principal. O inventário reproduzível deve gravar o resultado em `local/` e propagar erros de leitura. Se faltar um ELF PPU analisável, interromper a seleção de funções reais.
+
+Avaliar ps3recomp em checkout separado dentro de `local/`. Preferir o teste de conformidade PPU fornecido nessa revisão. Exigir execução do binário gerado e conferir o total de casos; geração isolada ou teste pulado não satisfaz esse aceite.

@@ -1,6 +1,6 @@
 # 001 — Viabilidade do port mínimo de PS3
 
-Status: em preparação. Não há análise binária realizada.
+Status: investigação local em andamento.
 
 ## Problema
 
@@ -34,4 +34,6 @@ Não objetivos: implementar o jogo completo, oferecer launcher, prometer FPS, cr
 
 ## Entrada necessária
 
-Caminho local da cópia fornecida pelo usuário. Não enviar ISO para o GitHub ou para a conversa.
+A investigação aceita a ISO no checkout ou um caminho externo. Para esta rodada de F001/F002, ler o disco em modo de consulta, comparar a identificação de `PARAM.SFO` com `PS3_DISC.SFB`, classificar o cabeçalho de `EBOOT.BIN` e guardar os hashes em relatório local. Distinguir a versão gravada na mídia de uma atualização instalada no console. Um cabeçalho opaco mantém o formato interno em aberto.
+
+Para F003, executar no Windows x64 um teste do tradutor PPU da revisão fixa com instruções sintéticas e resultados esperados. Registrar separadamente geração, compilação e execução. Para F005, localizar no código do candidato os desvios para interpretação antes de escolher qualquer runtime.
