@@ -42,9 +42,11 @@ Para F003, executar no Windows x64 um teste do tradutor PPU da revisão fixa com
 
 Para F008, padronizar o inventário existente. O JSON passa a usar `members` e a classificação desconhecida passa a ser `unknown`. Relatórios locais anteriores podem ser regenerados pelo mesmo comando. Confirmar a identificação e os hashes após a alteração, além das mensagens de erro e ajuda da CLI.
 
-Para F003, substituir o Python fornecido com LibreOffice por uma distribuição CPython independente e identificada, com ambiente virtual do projeto. Reexecutar o inventário e o ensaio PPU usando `.venv/Scripts/python.exe` e comparar os resultados. Preservar os registros históricos com o ambiente em que foram executados.
+Para F003, usar uma distribuição CPython independente e identificada, com ambiente virtual gerenciado pelo Poetry. Reexecutar o inventário e o ensaio PPU usando `poetry run python` e comparar os resultados. Preservar os registros históricos com o ambiente em que foram executados.
 
-Gerenciar a venv dedicada com Poetry, conforme solicitação do usuário. Versionar `pyproject.toml`, `poetry.toml` e `poetry.lock`. Usar `poetry run` nos comandos correntes e confirmar que o ambiente resolvido é `.venv`.
+Gerenciar a venv dedicada com Poetry no cache externo ao checkout, conforme solicitação atual do usuário. Versionar `pyproject.toml`, `poetry.toml` e `poetry.lock`. Usar `poetry run` nos comandos correntes e confirmar que o ambiente resolvido está fora do projeto.
+
+Para F003/F008, configurar `virtualenvs.in-project = false`, preparar o ambiente externo com o CPython independente já verificado, validar as ferramentas e remover a pasta `.venv` do checkout. Registrar os pacotes efetivamente instalados e a origem dos módulos importados. Python atende às ferramentas de análise e automação. O executável nativo e os serviços de tempo de execução seguem C/C++ conforme o código recompilado e o runtime avaliado.
 
 Para F008, refatorar `tools/inspect_disc.py` para leitura direta da lógica. Nomear layouts e tamanhos dos registros binários, offsets e limites intermediários. Substituir validações com comparações encadeadas e expressões densas por etapas explícitas. Preservar CLI, funções de entrada existentes, JSON, hashes e rejeição de metadados inválidos. Verificar os limites de SFO/SFB com dados sintéticos e comparar o inventário real antes e depois.
 

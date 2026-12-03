@@ -38,9 +38,9 @@ Avaliar ps3recomp em checkout separado dentro de `local/`. Preferir o teste de c
 
 Padronizar em inglês as strings da ferramenta de inventário para F008. Preservar as responsabilidades de leitura, parsing, hash e gravação já separadas em funções. Validar pelo ponto de entrada da CLI e por entradas inválidas.
 
-Para corrigir o ambiente de F003, obter CPython Windows x64 por uma distribuição indicada na documentação oficial, fixar a versão e registrar origem, licença e hash local. Usar `local/` para a distribuição e `.venv/` para o ambiente virtual. Executar os ensaios pelo Python da venv e documentar a substituição dos comandos do LibreOffice.
+Para o ambiente de F003, manter CPython Windows x64 independente, com versão, origem, licença e hash registrados. Usar `local/` para a distribuição e o cache externo do Poetry para a venv. Executar os ensaios com `poetry run python`.
 
-Instalar Poetry em ambiente de ferramenta separado sob `local/`, configurar `virtualenvs.in-project = true` e adotar a venv já criada. Declarar o projeto como ambiente de ferramentas com `package-mode = false`. As ferramentas atuais usam biblioteca padrão. Validar lock, instalação, inventário e ensaio PPU por Poetry.
+Manter Poetry em ambiente de ferramenta separado sob `local/`, configurar `virtualenvs.in-project = false` e criar a venv dedicada fora do checkout. Declarar o projeto como ambiente de ferramentas com `package-mode = false`. As ferramentas atuais usam biblioteca padrão. Validar lock, instalação, inventário e ensaio PPU por Poetry.
 
 A refatoração de legibilidade usa `struct.Struct` para nomear layouts e obter seus tamanhos. Separar cálculos de limites das decisões que os validam. Tornar os caminhos de extração e gravação explícitos e reaproveitar o mapeamento de membros extraídos. Testes de regressão devem cobrir limites válidos e inválidos e o relatório completo da mídia.
 
@@ -53,3 +53,5 @@ Versionar o script original de reprodução em `tools/verify_ppu_leaf.py`. Ele l
 Para F009, consultar Best-README-Template, UnleashedRecomp e Zelda64Recomp. Adaptar apresentação, índice, requisitos, uso, roadmap e créditos ao estado deste projeto. Centralizar evidências detalhadas na validação existente e orientar a instalação pelo guia de ambiente. Verificar o README e corrigir a descrição inicial desatualizada do roadmap vinculado.
 
 Para a legibilidade de `verify_ppu_leaf.py`, manter a representação de seleção e os helpers do candidato. Reutilizar layouts `struct.Struct` nomeados para instruções, imediato e cabeçalho PE. Extrair as etapas de compilação, leitura x64 e execução hoje concentradas em `main`. Comparar o corpus com a implementação anterior e conferir resultados e rejeições com entradas sintéticas, além da execução real.
+
+Antes de remover a venv local, validar o ambiente externo com os 18 testes, inventário e ensaio nativo de 1.039 casos. Conferir que o alvo da remoção é exatamente a pasta `.venv` deste checkout. Registrar a decisão de linguagem e atualizar as instruções correntes, preservando as evidências históricas.
