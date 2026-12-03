@@ -1,0 +1,41 @@
+# Auditoria inicial do candidato
+
+Data de execução local: 03/12/2026. Requisito F003, investigação parcial de F005.
+
+Revisão avaliada de [ps3recomp](https://github.com/sp00nznet/ps3recomp/tree/e85647a33ce5f9391788f0e3f52ab395a7fe6a89) fixada em `e85647a33ce5f9391788f0e3f52ab395a7fe6a89`. Checkout de experimento em `local/ps3recomp`. As alterações geradas pelo teste em `scratch/` permanecem nesse checkout.
+
+## Teste PPU executado
+
+Windows 11 x64, build 26300. Python 3.12.13 já disponível no LibreOffice. MSVC x64 19.50.35723, localizado pelo próprio teste via `vcvars64.bat`. Execução a partir da raiz do projeto.
+
+```powershell
+$env:CI = '1'
+$env:PYTHONIOENCODING = 'utf-8'
+& 'C:/Program Files/LibreOffice/program/python.exe' local/ps3recomp/tools/test_ppu_lift.py
+if ($LASTEXITCODE -ne 0) { throw 'Teste PPU falhou' }
+```
+
+O teste gerou 1.202 casos, compilou `scratch/ppu_conformance.cpp` com `cl /O1 /W3` e executou o binário. Resultado observado: 1.533 verificações passaram, zero falhas e zero casos pulados. `dumpbin /headers` confirmou PE32+ com máquina x64. O log e o executável permanecem em `local/ps3recomp/scratch/`.
+
+O compilador emitiu avisos C4244 no cabeçalho `runtime/ppu/ppu_vmx.h`. O teste retornou zero. O escopo executado cobre instruções sintéticas, operações VMX e verificações de barreiras conforme o conjunto desse teste. A cobertura de instruções do FNR4 depende da análise do executável.
+
+## Execução nativa e riscos
+
+| Evidência na revisão fixa | Consequência para o MVP | Experimento necessário |
+| --- | --- | --- |
+| `tools/ppu_lifter.py` emite código C e o teste o compila e executa | O caminho antecipado PPU passou no conjunto sintético executado | Selecionar função real após obter ELF utilizável |
+| `runtime/spu/spu_channels.c`, linha 2473, contém microinterpretador para código gerado no local store | Exige auditoria dos programas e overlays SPU realmente usados | Inventariar imagens e destinos de salto do FNR4 |
+| Mesmo arquivo, linha 2675, chama `spu_interp_run_until` ao sair do conjunto de instruções do microinterpretador | Há caminho de interpretação independente da opção abaixo | Demonstrar cobertura antecipada ou substituição equivalente de cada percurso necessário |
+| Mesmo arquivo, linhas 2955–2972, oferece `SPU_INTERP_UNLIFTED` e chama `spu_interp_run` | A configuração pode ativar interpretação de código carregado | Verificar todos os módulos necessários antes de adotar o runtime |
+| `CMakeLists.txt`, linhas 130–146, inclui fontes de runtime por glob | Build genérico inclui fontes SPU que precisam de auditoria | Delimitar fontes do futuro executável e detectar qualquer desvio para interpretação |
+| `CMakeLists.txt`, linhas 429–441, declara build completo com MSVC sem suporte e orienta clang-cl | O compilador do ensaio PPU satisfaz apenas esse ensaio | Preparar clang-cl para um build completo quando ele contribuir ao experimento real |
+
+Ocorrência desses caminhos no código do candidato foi observada. Uso deles pelo FNR4 permanece desconhecido. O teste desta rodada executou somente o tradutor PPU e seu conjunto de conformidade.
+
+## Licenças e integração
+
+Licença principal MIT, copyright 2026 Ned Heller / sp00nznet, conferida em `LICENSE` da revisão fixa. O subconjunto usado no ensaio é composto pelas ferramentas Python PPU e cabeçalhos `runtime/ppu`.
+
+O checkout também contém `third_party/at3_standalone`, declarado LGPL-2.1-or-later no README e nos cabeçalhos, com `COPYING.LGPLv2.1`, e SMAA com aviso permissivo próprio em `third_party/smaa/LICENSE.txt`. O componente ATRAC registra origem PPSSPP, revisão `ebc151f8f28beca7c07c9ec5d183fc6171c4a1fc`. Ambos ficaram fora do ensaio PPU. Uma futura integração de áudio exige decidir vínculo, distribuição e preservação desses avisos.
+
+Decisão desta rodada: manter ps3recomp como candidato de experimento. A integração do runtime ao produto depende das evidências do jogo e da resolução dos caminhos de interpretação necessários.
