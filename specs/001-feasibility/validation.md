@@ -222,3 +222,27 @@ A função de inventário foi executada via `poetry run python`, com extração 
 Após validar o ambiente externo, o caminho absoluto da pasta `.venv` do checkout foi confirmado, sua raiz foi verificada como diretório regular e a pasta foi removida por solicitação do usuário. A ausência da pasta foi conferida.
 
 As decisões D007/D008 registram Python para análise e automação e C/C++ para código recompilado e runtime. O CMake da revisão fixa do candidato foi consultado localmente e declara C17/C++20. O template por jogo também declara essas linguagens. A ponderação está no [registro de decisões](../../docs/decisions.md#d007--linguagens-das-ferramentas-e-do-port).
+
+## Build do runtime e testes nativos
+
+T019/F003/F005, em 03/12/2026. Especificação registrada em `155c013` e automação reproduzível planejada em `edb8e4d` antes da implementação. Candidato preservado na revisão `e85647a33ce5f9391788f0e3f52ab395a7fe6a89`.
+
+Foi obtido o instalador x64 do LLVM 22.1.8 do release oficial. SHA-256 `16e5709785fef73c854646241c4a92c5cd574318d1b33c63330dd7721903e55c`, igual ao valor fixado pela CI Windows do candidato. O arquivo foi extraído com 7-Zip para `local/toolchains/llvm-22.1.8/`. `clang-cl --version` confirmou 22.1.8, target `x86_64-pc-windows-msvc`, revisão LLVM `ca7933e47d3a3451d81e72ac174dcb5aa28b59d1`. [Release](https://github.com/llvm/llvm-project/releases/tag/llvmorg-22.1.8) · [Licença](https://github.com/llvm/llvm-project/blob/llvmorg-22.1.8/llvm/LICENSE.TXT).
+
+O build usou CMake/Ninja do Visual Studio Build Tools 18, MSVC/Windows SDK do ambiente verificado e Python da venv externa do Poetry. Configuração Release, testes ligados, Vulkan desligado, FFmpeg runtime desligado e ATRAC LGPL ligado. As fontes Windows/D3D12 participaram do build. A configuração de FFmpeg mantém o caminho por callbacks do candidato.
+
+Resultado inicial de 185 etapas concluídas, biblioteca `ps3recomp_runtime.lib` com 4.879.038 bytes e avisos de compilação registrados. `dumpbin /symbols` confirmou definições de `spu_interp_run` e `spu_interp_run_until` na biblioteca. A presença desses símbolos impede classificar esse build como runtime final do port sem investigar e excluir os percursos de interpretação.
+
+A ferramenta original `tools/verify_runtime.py` reproduziu a configuração, o build e a execução selecionada. O comando completo está no [guia de ambiente](../../docs/development-environment.md#compilar-e-verificar-o-runtime-candidato). Ela confere revisão, alterações nas fontes do build, versão do compilador, retorno de cada etapa e nomes/resultados do JUnit.
+
+Resultado de `Native runtime: 11 selected component tests passed`, saída zero. Testes executados pelo CTest com dados sintéticos.
+
+- `vm_write_watch`, `vm_write_watch_off`, `vm_write_watch_strict` e `vm_preserve`.
+- `log_first`, `rsx_present_policy`, `rsx_gpu_wait` e `rsx_fence_wait`.
+- `vmx_fmaf`, `vertex_current_color` e `gcm_report_clock`.
+
+O caso `vm_write_watch_strict` possui falha esperada configurada por `WILL_FAIL`. O CTest confirmou aprovação conforme esse contrato. O JUnit registra 11 testes, zero falhas e zero testes pulados. O comando foi repetido após a revisão das verificações de integridade e resultado, com o mesmo resultado.
+
+Um ensaio de rejeição aceitou o JUnit real e rejeitou seis mutações, cobrindo teste ausente, duplicado, falha, erro, teste pulado e status não executado. Os 18 testes existentes de inventário também passaram na venv externa. Comandos, opções, hash da biblioteca e saída ficam em `local/runtime-build-llvm22/result.json`, `configure.log`, `build.log`, `ctest.log` e `native-tests.xml`.
+
+O ensaio não executou código SPU do jogo, testes de interpretador, emulador ou boot. Aprovação desses testes de componentes não valida apresentação D3D12, áudio, compatibilidade do jogo nem desempenho do MVP.

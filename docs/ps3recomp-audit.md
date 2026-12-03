@@ -45,3 +45,11 @@ Licença principal MIT, copyright 2026 Ned Heller / sp00nznet, conferida em `LIC
 O checkout também contém `third_party/at3_standalone`, declarado LGPL-2.1-or-later no README e nos cabeçalhos, com `COPYING.LGPLv2.1`, e SMAA com aviso permissivo próprio em `third_party/smaa/LICENSE.txt`. O componente ATRAC registra origem PPSSPP, revisão `ebc151f8f28beca7c07c9ec5d183fc6171c4a1fc`. Ambos ficaram fora do ensaio PPU. Uma futura integração de áudio exige decidir vínculo, distribuição e preservação desses avisos.
 
 Decisão desta rodada: manter ps3recomp como candidato de experimento. A integração do runtime ao produto depende das evidências do jogo e da resolução dos caminhos de interpretação necessários.
+
+## Build completo da biblioteca candidata
+
+Em 03/12/2026, LLVM 22.1.8 x64 foi obtido do [release oficial](https://github.com/llvm/llvm-project/releases/tag/llvmorg-22.1.8), com licença Apache-2.0 e exceções LLVM. O SHA-256 do instalador coincidiu com o valor fixado pela CI Windows do candidato. Revisão, hash e comandos estão na [validação](../specs/001-feasibility/validation.md#build-do-runtime-e-testes-nativos).
+
+O runtime C17/C++20 compilou com clang-cl, CMake/Ninja e Windows SDK. O build Release ligou ATRAC LGPL e os testes, desativou Vulkan e FFmpeg runtime e incluiu as fontes Windows/D3D12. A biblioteca local passou por 11 testes nativos selecionados, executados com dados sintéticos. A automação original está em `tools/verify_runtime.py` e o [guia de ambiente](development-environment.md#compilar-e-verificar-o-runtime-candidato) documenta seu uso.
+
+`dumpbin` confirmou que a biblioteca produzida define `spu_interp_run` e `spu_interp_run_until`. A compilação verifica a disponibilidade da toolchain e desses componentes. A adoção no port permanece condicionada à cobertura e à exclusão dos percursos de interpretação necessários ao jogo. Esse build também inclui o componente ATRAC LGPL descrito acima, sem distribuição de binários.

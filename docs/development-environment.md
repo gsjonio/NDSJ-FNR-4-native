@@ -56,3 +56,21 @@ if ($LASTEXITCODE -ne 0) { throw 'PPU conformance test failed' }
 O teste depende do checkout do candidato na revisão fixada pela [auditoria](ps3recomp-audit.md) e do compilador descrito nela.
 
 O ambiente restrito do agente exige permissão para acessar os metadados e o executável da venv no cache externo. A migração e os testes foram executados com essa permissão. O histórico das configurações anteriores e os resultados ficam na [validação](../specs/001-feasibility/validation.md).
+
+## Compilar e verificar o runtime candidato
+
+O build local foi validado com LLVM 22.1.8 x64, CMake/Ninja do Visual Studio Build Tools 18 e o Windows SDK disponível nesse ambiente. LLVM foi extraído sob `local/toolchains/llvm-22.1.8/`. O instalador oficial teve SHA-256 conferido com o valor fixado pela CI da revisão auditada. Origem, licença e limites estão na [auditoria](ps3recomp-audit.md).
+
+Com o checkout do candidato na revisão auditada e as ferramentas preparadas, execute o comando abaixo, ajustando os caminhos do Visual Studio à instalação local.
+
+```powershell
+$visualStudioCMakeDirectory = 'C:/Program Files (x86)/Microsoft Visual Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake'
+poetry run python tools/verify_runtime.py --cmake "$visualStudioCMakeDirectory/CMake/bin/cmake.exe" --ninja "$visualStudioCMakeDirectory/Ninja/ninja.exe"
+if ($LASTEXITCODE -ne 0) { throw 'Native runtime verification failed' }
+```
+
+`--compiler` permite informar outro caminho para `clang-cl.exe` da mesma versão. A ferramenta verifica a revisão do candidato, alterações nas fontes usadas pelo build e a versão do compilador. Configura Release, compila a biblioteca estática e os alvos selecionados e executa exatamente 11 testes nativos com dados sintéticos. Falhas, testes ausentes, duplicados ou não executados invalidam o ensaio.
+
+Logs, relatório JUnit, comandos, opções e hash da biblioteca ficam em `local/runtime-build-llvm22/`. O teste `vm_write_watch_strict` tem falha esperada definida pelo candidato. A aprovação é avaliada pelo CTest.
+
+Esse build inclui ATRAC LGPL, desativa Vulkan e o runtime FFmpeg e usa as fontes Windows/D3D12 do candidato. A compilação não valida renderização nem áudio do jogo. A biblioteca também contém interpretação SPU e permanece restrita à investigação. A adoção no executável do port depende de impedir esses percursos e demonstrar cobertura nativa dos programas necessários.
