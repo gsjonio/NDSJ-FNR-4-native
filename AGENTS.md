@@ -6,7 +6,9 @@
 - Prefira nomes descritivos, constantes para estruturas binárias e validações explícitas. Deixe a lógica legível para revisão, com cálculos intermediários nomeados e condições simples.
 - Use `tools/inspect_disc.py` como referência de estilo para código novo e refatorações. Expresse a lógica em etapas legíveis, com constantes nomeadas, variáveis intermediárias descritivas e validações separadas. Preserve esse padrão ao aplicar DRY, SOLID e Clean Code.
 - Use Poetry para gerenciar o ambiente Python dedicado no cache externo ao checkout, com `virtualenvs.in-project = false`, e execute as ferramentas com `poetry run`.
-- Use Python para análise, geração e automação de desenvolvimento. O executável do jogo e os serviços de tempo de execução seguem C/C++ compatível com o runtime avaliado.
+- Use C/C++ como padrão para os componentes do port, incluindo lógica do jogo, runtime, memória, PPU/SPU, gráficos, áudio e entrada, conforme as interfaces do candidato avaliado.
+- Use Python quando necessário para automações de desenvolvimento, como extração, análise com ferramentas existentes, geração de código, build e testes. Justifique seu uso pela tarefa e reaproveite as ferramentas verificadas.
+- Oriente otimizações por medições reproduzíveis de CPU, GPU, memória e tempo de frame, preservando a fidelidade do jogo.
 - Siga a constituição em `.specify/memory/constitution.md` e o incremento ativo.
 - Alvo: Fight Night Round 4 PS3, Windows x64, luta de exibição offline.
 - Prefira a menor mudança útil. Não criar launcher, serviços ou frameworks sem necessidade.

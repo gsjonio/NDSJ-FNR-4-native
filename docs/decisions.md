@@ -58,3 +58,13 @@ A escolha de linguagens orienta a investigação. A arquitetura completa, a cobe
 Em 03/12/2026, decisão adotada a pedido do usuário, substituindo a localização da venv definida em T013.
 
 Configurar `virtualenvs.in-project = false` e manter a venv dedicada no cache externo do Poetry. O ambiente externo foi preparado com CPython 3.13.17 e validado antes de remover a pasta `.venv` do checkout. O ambiente do próprio Poetry permanece em `local/poetry-env/`. Preparação e dependências estão no [guia de ambiente](development-environment.md).
+
+## D009 — C/C++ como padrão do port e Python para automações necessárias
+
+Em 03/12/2026, orientação adotada por solicitação do usuário, refinando D007.
+
+Usar C/C++ para os componentes do port, incluindo lógica recompilada, runtime, memória, PPU/SPU, gráficos, áudio e entrada, respeitando as interfaces e os padrões do candidato avaliado.
+
+Usar Python quando a tarefa exigir automação de desenvolvimento, como extração, uso de ferramentas de análise existentes, geração de código, compilação e testes. As ferramentas verificadas servem de base para esses procedimentos.
+
+A prioridade de desempenho será verificada com medições reproduzíveis de CPU, GPU, memória e tempo de frame conforme os percursos do jogo estiverem disponíveis. A escolha de linguagem acompanha o controle necessário sobre esses componentes. Os critérios de fidelidade da constituição continuam orientando a implementação e as otimizações.
