@@ -24,6 +24,7 @@ Não objetivos: implementar o jogo completo, oferecer launcher, prometer FPS, cr
 | F006 | Decidir o próximo passo | Matriz de lacunas e decisão prosseguir/condicionado/bloqueado com justificativa |
 | F007 | Manter escopo pequeno | Experimento seguinte contribui para boot/menu/luta e não introduz recursos acessórios |
 | F008 | Manter padrão de código em inglês | Identificadores, comentários, docstrings, mensagens, exceções e chaves de saída da ferramenta em inglês; aplicar DRY, SOLID e Clean Code |
+| F009 | Apresentar o projeto no README | Abertura com objetivo e estado verificável, navegação, funcionamento, ambiente Poetry, uso das ferramentas, roadmap, contribuição, licença e referências; links e comandos conferidos |
 
 ## Cenários
 
@@ -54,3 +55,7 @@ Entrada local recebida em 03/12/2026, `local/media-check/PS3_GAME/USRDIR/EBOOT.e
 Selecionar uma função identificada pela OPD com três instruções, adição imediata ao registrador de argumento, truncamento para 32 bits e retorno. Endereço, bytes, constante e código traduzido permanecem locais. O propósito de alto nível da função permanece desconhecido.
 
 O aceite do experimento exige traduzir essas instruções reais com a revisão fixa do candidato, compilar o corpo emitido com os helpers e contexto PPU dessa revisão e executar no Windows x64. Comparar entradas de fronteira e entradas determinísticas de 64 bits com um oráculo Python que aplica soma e módulo de 32 bits. Conferir preservação do restante do contexto. Registrar separadamente leitura big-endian, tradução, compilação e execução. O ensaio cobre uma função inteira sem acesso à memória, chamadas ou ponto flutuante.
+
+## Apresentação pública
+
+Reorganizar o README em português usando Best-README-Template como referência de estrutura e READMEs de recompilação estática como referência de apresentação. Usar texto original e evidências locais. Identificar pré-requisitos por ferramenta e distinguir o ensaio isolado dos marcos de boot, menu e luta. Conferir links, âncoras e comandos públicos de configuração e teste.

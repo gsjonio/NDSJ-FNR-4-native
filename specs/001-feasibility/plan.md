@@ -49,3 +49,5 @@ Após receber o ELF utilizável, executar `ppu_loader.py`, `prx_analyzer.py` e `
 Para a função pequena, reutilizar `PPULifter.lift_function` e os helpers emitidos pelo candidato. O driver local usa `ppu_context.h`, conforme o ensaio de conformidade já executado. Compilar com MSVC x64 no ambiente existente. O driver e os resultados ficam locais, com comandos e limites descritos na validação.
 
 Versionar o script original de reprodução em `tools/verify_ppu_leaf.py`. Ele lê a seleção local, verifica o padrão de instruções e a revisão auditada, gera os casos, compila e executa o ensaio. O código emitido do jogo, driver, seleção, executável e resultados permanecem em `local/analysis-blus30285/`.
+
+Para F009, consultar Best-README-Template, UnleashedRecomp e Zelda64Recomp. Adaptar apresentação, índice, requisitos, uso, roadmap e créditos ao estado deste projeto. Centralizar evidências detalhadas na validação existente e orientar a instalação pelo guia de ambiente. Verificar o README e corrigir a descrição inicial desatualizada do roadmap vinculado.
