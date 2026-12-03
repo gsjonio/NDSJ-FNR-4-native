@@ -4,14 +4,14 @@ Data da rodada: 2026-12-03. Requisitos F001–F003 e investigação parcial de F
 
 ## Resultado atual
 
-Decisão provisória de continuidade: **bloqueado para tradução de função real pela ausência de ELF descriptografado utilizável**. A identificação da mídia e o ensaio PPU foram concluídos. A viabilidade do MVP depende do inventário de imports, SPU e gráficos e da resolução das lacunas encontradas. T008–T011 continuam abertas.
+Decisão provisória de continuidade de **prosseguir com lacunas delimitadas para o experimento de função real**. O ELF descriptografado foi recebido e o inventário estático inicial foi executado. A viabilidade do MVP depende da cobertura de imports, SPU e gráficos e da resolução das lacunas encontradas. T009/T011 continuam abertas para a decisão completa.
 
 | Marco | Evidência atual |
 | --- | --- |
 | Preparação | Constituição e SDD existentes, especificação refinada antes da implementação |
 | Identificação da mídia | BLUS30285, APP_VER e VERSION 01.00, Title ID concordante em SFO/SFB |
 | Teste sintético | Tradutor PPU compilado para x64 e executado, 1.533 verificações passaram |
-| Função real | Pendente de ELF utilizável |
+| Função real | ELF utilizável e experimento de três instruções especificado |
 | Boot / menu / luta | Pendentes |
 | Desempenho do jogo | Pendente de execução real e medição |
 
@@ -70,11 +70,11 @@ Esse ensaio fornece evidência sintética da tradução PPU. Build do runtime co
 
 | Subsistema | Evidência do jogo | Cobertura verificada | Lacuna e próximo experimento |
 | --- | --- | --- | --- |
-| PPU / VMX / ABI | Cabeçalho ELF interno PowerPC64 big-endian | Conformidade sintética do candidato | Obter ELF utilizável e selecionar função real com entradas/saídas conhecidas |
-| Imports / threads / arquivos | Pendente de análise dos segmentos | Pendente | Inventariar NIDs e percurso de inicialização |
-| SPU / SPURS / DMA | Pendente de análise dos segmentos e recursos | Código do candidato contém interpretação SPU | Identificar imagens, overlays e destinos, demonstrar cobertura antecipada |
-| RSX / shaders | Nome de arquivo de shaders observado na listagem | Pendente | Identificar formatos e chamadas efetivamente usados |
-| Áudio / controle | Arquivos de áudio observados na listagem | Pendente | Confirmar APIs e recursos no executável |
+| PPU / VMX / ABI | ELF64 PowerPC64 big-endian, duas regiões carregáveis, 28.958 entradas de função por OPD | Conformidade sintética do candidato | Executar experimento da função selecionada e validar ABI/TOC de percursos maiores |
+| Imports / threads / arquivos | 331 imports em 25 bibliotecas, incluindo sysPrxForUser e sys_fs | 301 NIDs nomeados pelo banco do candidato | Auditar implementação e percurso de inicialização, resolver 30 NIDs restantes |
+| SPU / SPURS / DMA | 15 imagens embutidas, 13 conteúdos distintos, 13 imports cellSpurs | Código do candidato contém interpretação SPU | Mapear workloads, overlays e destinos e demonstrar cobertura antecipada |
+| RSX / shaders | 27 imports cellGcmSys e arquivo de shaders observado na listagem | Pendente de execução real | Identificar formatos e percurso efetivamente usado |
+| Áudio / controle | 9 imports cellAudio, 8 cellAdec e 19 sys_io, incluindo cellPadGetData | Pendente de execução real | Validar inicialização, áudio e entrada no percurso do jogo |
 
 ## Revisão Git e histórico
 
@@ -87,7 +87,7 @@ Esse ensaio fornece evidência sintética da tradução PPU. Build do runtime co
 
 ## Dado indispensável para continuar
 
-Caminho do ELF descriptografado da mesma cópia BLUS30285, ou de ferramenta local já configurada para obtê-lo. Com isso, retomar T008 e produzir o inventário que orientará o experimento real. A pergunta foi encaminhada ao usuário durante a execução.
+Atendido em 03/12/2026. O usuário gerou `EBOOT.elf` na pasta extraída. Os próximos experimentos usam esse arquivo local. A versão do RPCS3 usada pelo usuário permanece desconhecida.
 
 ## Padronização do código em inglês
 
@@ -134,3 +134,25 @@ Resultado de 18 testes aprovados. Cobertura de cabeçalhos SFO/SFB, registros e 
 Uma comparação local com a implementação anterior executou 737 entradas sintéticas, incluindo truncamentos e mutações com semente 42. Todos os valores retornados e os tipos e mensagens de exceção coincidiram.
 
 O inventário foi executado novamente pelo ponto de entrada da CLI usando `poetry run python tools/inspect_disc.py` com a ISO local e o 7-Zip já registrado. O JSON completo coincidiu com a cópia anterior, incluindo metadados, tamanhos e hashes. Uma entrada ISO ausente retornou erro e preservou o relatório válido byte a byte. Configuração e cache locais do Poetry foram usados conforme a seção anterior.
+
+## ELF recebido e inventário estático inicial
+
+T008 e investigação parcial de T009, em 03/12/2026. Arquivo local de 18.741.464 bytes, ELF64 big-endian, máquina PowerPC64. Os 64 bytes de cabeçalho coincidem com o cabeçalho interno do SELF original. Os oito program headers foram percorridos e seus intervalos de arquivo verificados. SHA-256 e metadados permanecem em `local/analysis-blus30285/elf-identity.json`.
+
+Comandos executados com Poetry 2.2.1, CPython 3.13.17 e a revisão fixa do candidato.
+
+```powershell
+poetry run python local/ps3recomp/tools/ppu_loader.py local/media-check/PS3_GAME/USRDIR/EBOOT.elf --output local/analysis-blus30285/ppu
+poetry run python local/ps3recomp/tools/prx_analyzer.py local/media-check/PS3_GAME/USRDIR/EBOOT.elf --json
+poetry run python local/ps3recomp/tools/extract_spu_images.py local/media-check/PS3_GAME/USRDIR/EBOOT.elf --output local/analysis-blus30285/spu
+```
+
+Todos retornaram zero. Relatórios e logs ficaram em `local/analysis-blus30285/`. A saída JSON inicialmente redirecionada pelo Windows PowerShell foi convertida de UTF-16 para UTF-8 para leitura posterior.
+
+Foram observadas duas regiões PT_LOAD, 28.958 descritores OPD com 28.958 endereços de função distintos e 331 imports em 25 bibliotecas. OPD fornece entradas para investigação. Funções descobertas apenas por chamadas diretas, saltos ou código carregado ainda exigem análise complementar.
+
+O analisador de NIDs identificou nomes para 301 imports. Os 30 restantes se distribuem em libad_core (12), libad_async (9), sys_net (4), sceNp (3), cellSysutil (1) e sysPrxForUser (1). A identificação de nomes exige posterior auditoria das implementações e do uso no percurso offline.
+
+O extrator encontrou 15 imagens SPU estruturalmente válidas, totalizando 654.328 bytes, com 13 conteúdos distintos por SHA-256. Também foram identificados imports SPURS de inicialização, workloads, filas de eventos e finalização. Overlays carregados de outros recursos permanecem em aberto.
+
+A primeira função selecionada tem três instruções, realiza soma imediata em r3, truncamento de 32 bits e retorno. Seleção, limites e instruções ficaram em `local/analysis-blus30285/selected-function.json`. A especificação delimita o ensaio de tradução e execução.

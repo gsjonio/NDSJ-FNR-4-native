@@ -43,3 +43,7 @@ Para corrigir o ambiente de F003, obter CPython Windows x64 por uma distribuiç�
 Instalar Poetry em ambiente de ferramenta separado sob `local/`, configurar `virtualenvs.in-project = true` e adotar a venv já criada. Declarar o projeto como ambiente de ferramentas com `package-mode = false`. As ferramentas atuais usam biblioteca padrão. Validar lock, instalação, inventário e ensaio PPU por Poetry.
 
 A refatoração de legibilidade usa `struct.Struct` para nomear layouts e obter seus tamanhos. Separar cálculos de limites das decisões que os validam. Tornar os caminhos de extração e gravação explícitos e reaproveitar o mapeamento de membros extraídos. Testes de regressão devem cobrir limites válidos e inválidos e o relatório completo da mídia.
+
+Após receber o ELF utilizável, executar `ppu_loader.py`, `prx_analyzer.py` e `extract_spu_images.py` da revisão fixa. Guardar relatórios, hashes e extrações em `local/analysis-blus30285/`. Nomes resolvidos pelo banco de NIDs indicam identificação de imports. Cobertura funcional depende de testes por serviço.
+
+Para a função pequena, reutilizar `PPULifter.lift_function` e os helpers emitidos pelo candidato. O driver local usa `ppu_context.h`, conforme o ensaio de conformidade já executado. Compilar com MSVC x64 no ambiente existente. O driver e os resultados ficam locais, com comandos e limites descritos na validação.

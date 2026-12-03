@@ -16,9 +16,10 @@
 - [x] T005 — obter caminho local e identificar versão, formatos e hashes. F001. BLUS30285, mídia 01.00, SELF de varejo; hashes em `local/disc-inventory.json`. Região comercial inferida do Title ID; atualização instalada desconhecida.
 - [x] T006 — fixar revisão do candidato e auditar licença, código e toolchain. F003/F005. Auditoria inicial em `docs/ps3recomp-audit.md`; adoção do runtime condicionada à cobertura do jogo.
 - [x] T007 — executar teste sintético e registrar resultado. F003. Conformidade PPU compilada e executada no Windows x64, 1.533 verificações passaram.
-- [ ] T008 — confirmar executável utilizável; identificar imports, funções e imagens SPU. F001/F004. Bloqueio observado: EBOOT é SELF de varejo criptografado, key revision 0x0001; necessário ELF descriptografado da mesma cópia.
+- [x] T008 — confirmar executável utilizável; identificar imports, funções e imagens SPU. F001/F004. ELF recebido e validado, inventário estático inicial de 331 imports, 28.958 entradas de função por OPD e 15 imagens SPU.
 - [ ] T009 — avaliar cobertura, caminhos de CPU e lacunas do MVP. F004/F005. Depende de T006/T008.
-- [ ] T010 — especificar experimento de função real com entradas/saídas conhecidas. F005/F006. Depende de T008/T009.
+- [x] T010 — especificar experimento de função real com entradas/saídas conhecidas. F005/F006. Função inteira de três instruções, soma/truncamento/retorno, com oráculo independente. Avaliação inicial de T009 permite esse ensaio delimitado.
+- [ ] T015 — traduzir, compilar e executar a função real selecionada e registrar limites. F005/F006.
 - [ ] T011 — registrar decisão de continuidade e menor incremento seguinte. F006/F007. Decisão provisória registrada na validação; decisão final depende de T008–T010.
 
 Tarefas pendentes não são promessas de compatibilidade. Não começar novos recursos para contornar um bloqueio de viabilidade.

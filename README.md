@@ -38,7 +38,7 @@ PPU/SPU traduzidos antes da execução e compilados para o PC, com serviços nat
 
 A cópia do jogo permanece local, de preferência fora do checkout. `local/` é uma alternativa ignorada. ISO, executáveis, firmware, chaves, assets, dumps e código traduzido do jogo não pertencem ao Git público. O .gitignore não substitui revisão antes de publicar.
 
-Mídia identificada como `BLUS30285`, `APP_VER/VERSION 01.00`, com concordância entre PARAM.SFO e PS3_DISC.SFB. Região comercial norte-americana inferida do Title ID. Atualizações instaladas fora do disco permanecem desconhecidas. EBOOT.BIN é SELF de varejo criptografado, revisão de chave 0x0001. O próximo experimento real depende do ELF descriptografado dessa cópia.
+Mídia identificada como `BLUS30285`, `APP_VER/VERSION 01.00`, com concordância entre PARAM.SFO e PS3_DISC.SFB. Região comercial norte-americana inferida do Title ID. Atualizações instaladas fora do disco permanecem desconhecidas. O ELF descriptografado foi recebido e passou nas verificações estruturais. O inventário inicial identificou 331 imports em 25 bibliotecas, 28.958 entradas de funções pela tabela OPD e 15 imagens SPU embutidas, com 13 conteúdos distintos. A cobertura funcional desses recursos está em investigação.
 
 O [inventário local](tools/inspect_disc.py) usa a venv dedicada gerenciada por Poetry e requer Python 3.11+ e 7-Zip. A [preparação do ambiente](docs/development-environment.md) registra o CPython independente e os comandos reproduzíveis. Execução a partir da raiz do projeto.
 

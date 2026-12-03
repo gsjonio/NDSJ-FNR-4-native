@@ -46,3 +46,11 @@ Para F003, substituir o Python fornecido com LibreOffice por uma distribuição 
 Gerenciar a venv dedicada com Poetry, conforme solicitação do usuário. Versionar `pyproject.toml`, `poetry.toml` e `poetry.lock`. Usar `poetry run` nos comandos correntes e confirmar que o ambiente resolvido é `.venv`.
 
 Para F008, refatorar `tools/inspect_disc.py` para leitura direta da lógica. Nomear layouts e tamanhos dos registros binários, offsets e limites intermediários. Substituir validações com comparações encadeadas e expressões densas por etapas explícitas. Preservar CLI, funções de entrada existentes, JSON, hashes e rejeição de metadados inválidos. Verificar os limites de SFO/SFB com dados sintéticos e comparar o inventário real antes e depois.
+
+## Experimento de função real
+
+Entrada local recebida em 03/12/2026, `local/media-check/PS3_GAME/USRDIR/EBOOT.elf`. O cabeçalho ELF foi comparado ao contêiner SELF original e os segmentos foram verificados dentro do arquivo.
+
+Selecionar uma função identificada pela OPD com três instruções, adição imediata ao registrador de argumento, truncamento para 32 bits e retorno. Endereço, bytes, constante e código traduzido permanecem locais. O propósito de alto nível da função permanece desconhecido.
+
+O aceite do experimento exige traduzir essas instruções reais com a revisão fixa do candidato, compilar o corpo emitido com os helpers e contexto PPU dessa revisão e executar no Windows x64. Comparar entradas de fronteira e entradas determinísticas de 64 bits com um oráculo Python que aplica soma e módulo de 32 bits. Conferir preservação do restante do contexto. Registrar separadamente leitura big-endian, tradução, compilação e execução. O ensaio cobre uma função inteira sem acesso à memória, chamadas ou ponto flutuante.
