@@ -58,4 +58,6 @@ Antes de remover a venv local, validar o ambiente externo com os 18 testes, inve
 
 Para T009, obter LLVM 22.1.8 do release oficial e conferir o hash registrado pela CI da revisão fixa do candidato. Extrair a ferramenta sob `local/toolchains/`, reutilizar MSVC/Windows SDK e CMake/Ninja já localizados. Configurar e compilar o runtime com testes nativos selecionados. Manter código externo e saídas em `local/`.
 
+Versionar a automação original em `tools/verify_runtime.py`, com caminhos explícitos para CMake/Ninja, verificação da revisão e do compilador e logs locais. Reproduzir o build Release e exatamente os 11 testes nativos selecionados, conferindo nomes e resultados no relatório JUnit do CTest. O comando deve falhar se qualquer etapa ou teste falhar. Não executar testes de interpretação SPU nem o jogo nesse ensaio.
+
 Em paralelo lógico à compilação, usar as ferramentas de análise existentes para percorrer a entrada PPU e a tabela de imports. Registrar o grafo inicial, a relação NID/handler e a avaliação das 13 imagens SPU de conteúdo distinto. Usar Python somente para automatizar essas ferramentas e consolidar evidências. Decidir o menor experimento de boot a partir das lacunas observadas.
