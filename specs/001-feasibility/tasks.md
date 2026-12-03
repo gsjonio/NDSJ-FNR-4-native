@@ -19,7 +19,7 @@
 - [x] T008 — confirmar executável utilizável; identificar imports, funções e imagens SPU. F001/F004. ELF recebido e validado, inventário estático inicial de 331 imports, 28.958 entradas de função por OPD e 15 imagens SPU.
 - [ ] T009 — avaliar cobertura, caminhos de CPU e lacunas do MVP. F004/F005. Depende de T006/T008.
 - [x] T010 — especificar experimento de função real com entradas/saídas conhecidas. F005/F006. Função inteira de três instruções, soma/truncamento/retorno, com oráculo independente. Avaliação inicial de T009 permite esse ensaio delimitado.
-- [ ] T015 — traduzir, compilar e executar a função real selecionada e registrar limites. F005/F006.
+- [x] T015 — traduzir, compilar e executar a função real selecionada e registrar limites. F005/F006. Código nativo x64 executado, 1.039 casos e preservação do contexto PPU conferidos.
 - [ ] T011 — registrar decisão de continuidade e menor incremento seguinte. F006/F007. Decisão provisória registrada na validação; decisão final depende de T008–T010.
 
 Tarefas pendentes não são promessas de compatibilidade. Não começar novos recursos para contornar um bloqueio de viabilidade.

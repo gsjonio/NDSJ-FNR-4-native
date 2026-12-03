@@ -11,7 +11,7 @@ Decisão provisória de continuidade de **prosseguir com lacunas delimitadas par
 | Preparação | Constituição e SDD existentes, especificação refinada antes da implementação |
 | Identificação da mídia | BLUS30285, APP_VER e VERSION 01.00, Title ID concordante em SFO/SFB |
 | Teste sintético | Tradutor PPU compilado para x64 e executado, 1.533 verificações passaram |
-| Função real | ELF utilizável e experimento de três instruções especificado |
+| Função real | Corpo de três instruções traduzido e executado em x64, 1.039 casos aprovados |
 | Boot / menu / luta | Pendentes |
 | Desempenho do jogo | Pendente de execução real e medição |
 
@@ -156,3 +156,21 @@ O analisador de NIDs identificou nomes para 301 imports. Os 30 restantes se dist
 O extrator encontrou 15 imagens SPU estruturalmente válidas, totalizando 654.328 bytes, com 13 conteúdos distintos por SHA-256. Também foram identificados imports SPURS de inicialização, workloads, filas de eventos e finalização. Overlays carregados de outros recursos permanecem em aberto.
 
 A primeira função selecionada tem três instruções, realiza soma imediata em r3, truncamento de 32 bits e retorno. Seleção, limites e instruções ficaram em `local/analysis-blus30285/selected-function.json`. A especificação delimita o ensaio de tradução e execução.
+
+## Primeira função real executada em x64
+
+T015/F005/F006, em 03/12/2026, após a especificação `5bfe108`. Procedimento original reproduzível em `tools/verify_ppu_leaf.py`.
+
+```powershell
+poetry run python tools/verify_ppu_leaf.py
+```
+
+O script verificou a revisão fixa do candidato, leu os bytes reais da função no ELF e conferiu os encodings das três instruções em big-endian. A constante imediata do oráculo foi lida como inteiro de 16 bits com sinal. O tradutor `PPULifter.lift_function` emitiu o corpo completo, sem chamadas ou continuação externa.
+
+O driver usa o contexto `ppu_context.h` e o preâmbulo de helpers emitido pelo candidato, com a mesma adaptação de include usada pelo seu teste de conformidade. A função foi marcada `noinline` no driver. MSVC x64 19.50.35723 compilou com `/O2 /EHsc`. O cabeçalho PE do executável gerado foi verificado como máquina 0x8664.
+
+Foram executados 15 casos de fronteira e 1.024 entradas de 64 bits produzidas com semente 42. As saídas esperadas foram calculadas em Python por soma e máscara de 32 bits e gravadas como dados do driver. Para cada caso, o contexto completo foi comparado byte a byte à cópia esperada, com alteração apenas em r3.
+
+Resultado observado de `Real PPU leaf: 1039 cases passed, full context checked`, saída zero. O comando foi repetido usando o script versionado e apresentou o mesmo resultado. Logs de compilação/execução, driver, binário e hashes ficam em `local/analysis-blus30285/leaf/`.
+
+O ensaio valida a execução isolada do corpo dessa função real para o conjunto de entradas. O propósito de alto nível permanece desconhecido. A referência é a semântica das instruções escolhidas. Comparação com hardware, execução do caller, ABI/TOC de chamadas maiores, memória convidada, ponto flutuante, SPU, boot, menu e luta permanecem pendentes.

@@ -4,7 +4,7 @@ Repositório: [gsjonio/NDSJ-FNR-4-native](https://github.com/gsjonio/NDSJ-FNR-4-
 
 Pesquisa de um port nativo mínimo de **Fight Night Round 4 para PlayStation 3**, com alvo inicial em **Windows x64**.
 
-**Estado atual: estudo de viabilidade. Mídia identificada e teste sintético PPU executado no Windows x64. Boot, menu e luta do jogo permanecem pendentes.**
+**Estado atual: estudo de viabilidade. Mídia identificada, teste sintético PPU executado e uma função real validada isoladamente no Windows x64. Boot, menu e luta do jogo permanecem pendentes.**
 
 ## Objetivo mínimo
 
