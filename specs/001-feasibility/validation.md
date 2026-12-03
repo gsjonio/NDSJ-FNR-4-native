@@ -30,7 +30,8 @@ Não há falha do jogo observada: ele ainda não foi testado.
 - Verificação dos links Markdown locais: nenhum destino ausente.
 - `git check-ignore`: confirmou exclusão de exemplos de ISO, EBOOT, firmware, código gerado, pasta local e `.env`.
 - Nenhum teste de runtime foi executado, pois esta entrega contém documentação e configuração Git.
-- Publicação remota: pendente da criação do repositório vazio; não confirmada neste registro.
+- Publicação remota confirmada em [gsjonio/NDSJ-FNR-4-native](https://github.com/gsjonio/NDSJ-FNR-4-native), com visibilidade pública e branch `main`.
+- Estrutura inicial publicada no commit `b54bce0eb90e468ba20a3333094628a4e498d22f`; a atualização deste registro conclui a tarefa T004.
 
 ## Modelo para próximos registros
 

@@ -5,7 +5,7 @@
 - [x] T001 — registrar PS3 como origem e reduzir escopo ao MVP offline. F007.
 - [x] T002 — pesquisar fontes primárias e registrar limites. F003/F006.
 - [x] T003 — criar prompt, constituição, spec, plano e critérios de aceite. F006/F007.
-- [ ] T004 — revisar arquivos Git e confirmar repositório público publicado. F002.
+- [x] T004 — revisar arquivos Git e confirmar repositório público publicado. F002. Publicado em `gsjonio/NDSJ-FNR-4-native`.
 
 ## Viabilidade
 
