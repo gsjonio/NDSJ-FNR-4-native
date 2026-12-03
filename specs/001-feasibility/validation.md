@@ -188,3 +188,21 @@ Os comandos `poetry install`, `poetry check --lock`, `poetry env info --path` e 
 Os caminhos de ISO e 7-Zip no README são exemplos de configuração. Os ensaios com jogo continuam condicionados aos arquivos locais e aos pré-requisitos descritos. Os resultados da função real foram preservados como evidência já registrada nesta validação.
 
 A primeira frase de `docs/roadmap.md` foi corrigida para refletir a análise do ELF e o ensaio real já executados. O aviso inicial do README informa os marcos pendentes de inicialização, menu e luta.
+
+## Legibilidade do verificador da função PPU
+
+T017/F008, em 03/12/2026. Especificação registrada em `ac873d9` antes da refatoração. O script `tools/verify_ppu_leaf.py` foi alinhado ao estilo do inventário.
+
+Limites de palavras e registradores, semente, tamanho do corpus, layouts binários e offsets receberam nomes explícitos. As validações de seleção e retorno foram separadas. Compilação, leitura/verificação do executável x64 e execução agora possuem funções próprias. O driver C++ usa nomes descritivos para os contextos, caso atual e resultado da comparação.
+
+Comando executado via Poetry 2.2.1 e CPython 3.13.17, com MSVC x64 19.50.35723.
+
+```powershell
+poetry run python tools/verify_ppu_leaf.py
+```
+
+Resultado de `Real PPU leaf: 1039 cases passed, full context checked`, saída zero. O corpo real da função, sua seleção, a semente, a quantidade de casos e a mensagem final coincidiram com o ensaio anterior.
+
+O corpus completo foi comparado à implementação anterior para seis incrementos, incluindo limites de 16 bits com sinal, zero e o valor da função real. As seis comparações coincidiram. Seis seleções sintéticas também foram comparadas, abrangendo região ausente, tamanho inválido, instruções incompatíveis e sequência válida. Valores retornados e tipos/mensagens de exceção coincidiram.
+
+Probes sintéticos verificaram a aceitação de máquina x64, rejeição de x86, aceitação da saída esperada e rejeição de contagem incorreta. As chaves do JSON e os campos de revisão, hash da função, quantidade de casos, semente, arquitetura, retorno e saída coincidiram com o relatório anterior. Os hashes do driver e do executável foram recalculados após as alterações de legibilidade do código gerado.

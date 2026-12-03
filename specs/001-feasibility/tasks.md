@@ -13,7 +13,7 @@
 - [x] T013 — preparar CPython independente e venv gerenciada por Poetry, repetir inventário e teste PPU e atualizar comandos de uso. F003. Poetry 2.2.1, CPython 3.13.17 x64, lock/install/check e ensaios aprovados.
 - [x] T014 — refatorar o inventário para lógica explícita e validar limites de SFO/SFB e equivalência do relatório. F008. 18 testes aprovados, 737 comparações equivalentes e inventário real idêntico.
 - [x] T016 — reorganizar README com apresentação pública, referências do nicho e verificação de navegação e comandos. F009. 31 links/âncoras locais conferidos, comandos Poetry e 18 testes aprovados.
-- [ ] T017 — aplicar o padrão de legibilidade do inventário ao ensaio PPU e validar equivalência e execução nativa. F008.
+- [x] T017 — aplicar o padrão de legibilidade do inventário ao ensaio PPU e validar equivalência e execução nativa. F008. Corpus e validações comparados à versão anterior, ensaio x64 com 1.039 casos aprovado.
 
 - [x] T005 — obter caminho local e identificar versão, formatos e hashes. F001. BLUS30285, mídia 01.00, SELF de varejo; hashes em `local/disc-inventory.json`. Região comercial inferida do Title ID; atualização instalada desconhecida.
 - [x] T006 — fixar revisão do candidato e auditar licença, código e toolchain. F003/F005. Auditoria inicial em `docs/ps3recomp-audit.md`; adoção do runtime condicionada à cobertura do jogo.
