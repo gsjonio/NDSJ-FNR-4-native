@@ -51,3 +51,5 @@ Para a função pequena, reutilizar `PPULifter.lift_function` e os helpers emiti
 Versionar o script original de reprodução em `tools/verify_ppu_leaf.py`. Ele lê a seleção local, verifica o padrão de instruções e a revisão auditada, gera os casos, compila e executa o ensaio. O código emitido do jogo, driver, seleção, executável e resultados permanecem em `local/analysis-blus30285/`.
 
 Para F009, consultar Best-README-Template, UnleashedRecomp e Zelda64Recomp. Adaptar apresentação, índice, requisitos, uso, roadmap e créditos ao estado deste projeto. Centralizar evidências detalhadas na validação existente e orientar a instalação pelo guia de ambiente. Verificar o README e corrigir a descrição inicial desatualizada do roadmap vinculado.
+
+Para a legibilidade de `verify_ppu_leaf.py`, manter a representação de seleção e os helpers do candidato. Reutilizar layouts `struct.Struct` nomeados para instruções, imediato e cabeçalho PE. Extrair as etapas de compilação, leitura x64 e execução hoje concentradas em `main`. Comparar o corpus com a implementação anterior e conferir resultados e rejeições com entradas sintéticas, além da execução real.

@@ -48,6 +48,8 @@ Gerenciar a venv dedicada com Poetry, conforme solicitação do usuário. Versio
 
 Para F008, refatorar `tools/inspect_disc.py` para leitura direta da lógica. Nomear layouts e tamanhos dos registros binários, offsets e limites intermediários. Substituir validações com comparações encadeadas e expressões densas por etapas explícitas. Preservar CLI, funções de entrada existentes, JSON, hashes e rejeição de metadados inválidos. Verificar os limites de SFO/SFB com dados sintéticos e comparar o inventário real antes e depois.
 
+Aplicar o mesmo padrão em `tools/verify_ppu_leaf.py`. Nomear limites numéricos, layouts, offsets, semente e tamanho do corpus. Separar compilação, leitura do executável e execução em funções com responsabilidades claras. Expandir as etapas do driver C++ em nomes e condições legíveis. Preservar seleção, corpus de 1.039 casos com semente 42, mensagens, comando de execução e chaves do relatório. Conferir equivalência do corpus e executar novamente o ensaio nativo.
+
 ## Experimento de função real
 
 Entrada local recebida em 03/12/2026, `local/media-check/PS3_GAME/USRDIR/EBOOT.elf`. O cabeçalho ELF foi comparado ao contêiner SELF original e os segmentos foram verificados dentro do arquivo.
