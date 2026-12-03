@@ -28,7 +28,7 @@ Essas linhas são problemas a verificar, não provas de que todos esses recursos
 
 ## Escolhas provisórias
 
-- C/C++ compatíveis com o runtime avaliado; Python para ferramentas auxiliares.
+- C/C++ para código recompilado e serviços de tempo de execução, conforme o runtime avaliado. Python para inventário, análise, geração e automação, com Poetry em ambiente externo ao checkout. Fundamentação na decisão D007.
 - CMake/Ninja se confirmados no candidato; não criar camada própria de build.
 - Avaliar ps3recomp antes de desenvolver componentes equivalentes.
 - Um único backend gráfico escolhido por evidência no Windows. Não implementar Vulkan e D3D12 simultaneamente.

@@ -33,7 +33,7 @@ Foi usada a ISO local em modo de leitura. Três membros foram extraídos para `l
 
 ## Comandos e ambiente
 
-Registro histórico da primeira rodada. Os comandos correntes usam Poetry e estão na seção de correção do ambiente ao final deste documento.
+Registro histórico da primeira rodada. Os comandos correntes usam Poetry e estão no guia de ambiente. A localização externa foi validada em T018, ao final deste documento.
 
 Windows 11 x64, build 26300. Python 3.12.13 do LibreOffice. 7-Zip 26.01 x64 já disponível com NVIDIA App. O launcher `py` informou ausência de Python instalado. Os executáveis usados abaixo foram encontrados e executados neste ambiente.
 
@@ -206,3 +206,19 @@ Resultado de `Real PPU leaf: 1039 cases passed, full context checked`, saída ze
 O corpus completo foi comparado à implementação anterior para seis incrementos, incluindo limites de 16 bits com sinal, zero e o valor da função real. As seis comparações coincidiram. Seis seleções sintéticas também foram comparadas, abrangendo região ausente, tamanho inválido, instruções incompatíveis e sequência válida. Valores retornados e tipos/mensagens de exceção coincidiram.
 
 Probes sintéticos verificaram a aceitação de máquina x64, rejeição de x86, aceitação da saída esperada e rejeição de contagem incorreta. As chaves do JSON e os campos de revisão, hash da função, quantidade de casos, semente, arquitetura, retorno e saída coincidiram com o relatório anterior. Os hashes do driver e do executável foram recalculados após as alterações de legibilidade do código gerado.
+
+## Venv externa e decisão de linguagens
+
+T018/F003/F008, em 03/12/2026. Especificação registrada em `b96f59c` antes da mudança.
+
+A auditoria inicial encontrou `dependencies = []` no pyproject, lockfile com zero pacotes externos do projeto e pip 26.2.2 na antiga venv. Poetry 2.2.1 e suas dependências pertencem ao ambiente próprio em `local/poetry-env/`. Os imports `elf_parser` e `ppu_lifter` foram confirmados no checkout de revisão fixa em `local/ps3recomp/tools/`.
+
+`poetry.toml` passou a usar `virtualenvs.in-project = false`. `poetry env use` selecionou o CPython 3.13.17 independente existente e criou `ndsj-fnr-4-native--9nQZknj-py3.13` sob `%LOCALAPPDATA%/pypoetry/Cache/virtualenvs/`.
+
+Foram executados `poetry install`, `poetry check --lock`, `poetry env info --path`, os 18 testes unitários e o ensaio nativo de 1.039 casos. Todos passaram no ambiente externo. A auditoria desse ambiente encontrou somente pip 26.3 como distribuição instalada.
+
+A função de inventário foi executada via `poetry run python`, com extração temporária, e seu resultado foi comparado ao relatório anterior por SHA-256 de JSON normalizado. Metadados, tamanhos e hashes coincidiram. A comparação por API foi usada porque o contexto externo recebeu erro de acesso ao relatório criado anteriormente no sandbox. Os comandos do ambiente externo exigiram permissão de acesso ao cache e ao interpretador.
+
+Após validar o ambiente externo, o caminho absoluto da pasta `.venv` do checkout foi confirmado, sua raiz foi verificada como diretório regular e a pasta foi removida por solicitação do usuário. A ausência da pasta foi conferida.
+
+As decisões D007/D008 registram Python para análise e automação e C/C++ para código recompilado e runtime. O CMake da revisão fixa do candidato foi consultado localmente e declara C17/C++20. O template por jogo também declara essas linguagens. A ponderação está no [registro de decisões](../../docs/decisions.md#d007--linguagens-das-ferramentas-e-do-port).

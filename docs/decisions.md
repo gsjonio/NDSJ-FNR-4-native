@@ -36,3 +36,25 @@ Data: 2026-12-03. Estado: adotada para o experimento.
 Fixar ps3recomp em `e85647a33ce5f9391788f0e3f52ab395a7fe6a89`. O conjunto PPU passou após compilação e execução no Windows x64. Manter o checkout sob `local/` e avaliar a integração após identificar as dependências reais do jogo.
 
 A auditoria localizou interpretação SPU em `spu_channels.c`, inclusive um desvio independente de `SPU_INTERP_UNLIFTED`. A escolha do runtime requer demonstrar execução antecipada ou substituições equivalentes para os percursos usados pelo FNR4. Evidências e licenças na [auditoria](ps3recomp-audit.md).
+
+## D007 — linguagens das ferramentas e do port
+
+Em 03/12/2026, decisão adotada para a rota de recompilação investigada.
+
+| Trabalho | Linguagem escolhida | Motivo |
+| --- | --- | --- |
+| Inventário de disco e relatórios | Python | Biblioteca padrão oferece parsing binário, JSON, hashes e subprocessos já verificados |
+| Análise e tradução antecipada | Python nas ferramentas do candidato | Reaproveita o loader, o banco de NIDs e os tradutores PPU/SPU da revisão auditada |
+| Código recompilado e serviços do jogo | C/C++ | Compatibilidade com o runtime e execução nativa x64 demonstrada no ensaio |
+
+O código local do candidato declara C17 e C++20 em `CMakeLists.txt` e no template por jogo. Seus componentes PPU incluem fontes `.cpp`, e o ensaio real compila um driver C++ com o corpo traduzido. A integração deverá preservar essas interfaces. A auditoria aponta os requisitos adicionais de compilador para o runtime completo.
+
+O inventário e o oráculo são executados durante o desenvolvimento. O executável x64 gerado executa o corpo compilado da função. Essa evidência orienta a escolha de C/C++ para o jogo e Python para as ferramentas. Migrar os scripts existentes para C acrescentaria uma nova implementação de parsing e automação para validar. Manter Python aproveita as ferramentas verificadas e concentra o trabalho nos percursos de execução do jogo.
+
+A escolha de linguagens orienta a investigação. A arquitetura completa, a cobertura de SPU e gráficos e o desempenho do jogo dependem dos próximos experimentos.
+
+## D008 — venv externa gerenciada por Poetry
+
+Em 03/12/2026, decisão adotada a pedido do usuário, substituindo a localização da venv definida em T013.
+
+Configurar `virtualenvs.in-project = false` e manter a venv dedicada no cache externo do Poetry. O ambiente externo foi preparado com CPython 3.13.17 e validado antes de remover a pasta `.venv` do checkout. O ambiente do próprio Poetry permanece em `local/poetry-env/`. Preparação e dependências estão no [guia de ambiente](development-environment.md).

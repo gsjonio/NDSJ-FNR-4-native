@@ -70,6 +70,8 @@ A rota investigada traduz antecipadamente o código PPU e SPU do jogo para códi
 
 O objetivo do executável final é executar código nativo, com cobertura antecipada das CPUs convidadas. A análise atual verifica chamadas indiretas, workloads SPU, overlays e serviços importados antes da integração de um runtime.
 
+Python atende às ferramentas de inventário, análise, geração e automação. O código recompilado e os serviços de tempo de execução seguem C/C++, compatível com o candidato avaliado. A decisão considera o reaproveitamento das ferramentas já verificadas e o código nativo que o ensaio realmente executa. [Decisão de linguagem](docs/decisions.md#d007--linguagens-das-ferramentas-e-do-port).
+
 O candidato avaliado é ps3recomp, na revisão fixa registrada na auditoria. Suas ferramentas já participaram dos ensaios PPU. A adoção do runtime depende da cobertura do jogo e dos caminhos de interpretação SPU identificados no código do candidato. [Auditoria técnica](docs/ps3recomp-audit.md).
 
 ## Desenvolvimento
@@ -80,7 +82,7 @@ O candidato avaliado é ps3recomp, na revisão fixa registrada na auditoria. Sua
 | --- | --- |
 | Windows x64 e Git | Ambiente inicial e checkout do projeto |
 | CPython independente, versão 3.11 ou superior | Ferramentas de análise e testes |
-| Poetry | Gerenciamento da venv dedicada em `.venv/` |
+| Poetry | Gerenciamento da venv dedicada no cache externo ao checkout |
 | 7-Zip | Leitura da ISO pela ferramenta de inventário |
 | Cópia local do jogo | Inventário e experimentos com código real |
 | MSVC x64 e candidato na revisão auditada | Compilação do ensaio da função PPU |
@@ -99,7 +101,7 @@ poetry check --lock
 poetry env info --path
 ```
 
-O ambiente resolvido pelo Poetry deve ser a pasta `.venv` deste projeto. O guia de ambiente também documenta a distribuição CPython e a instalação isolada do Poetry utilizadas neste checkout. [Preparar o ambiente](docs/development-environment.md).
+O ambiente resolvido pelo Poetry fica no cache externo ao checkout, conforme `virtualenvs.in-project = false`. O guia de ambiente documenta a distribuição CPython, a instalação isolada do Poetry e a origem das dependências usadas. [Preparar o ambiente](docs/development-environment.md).
 
 ### Executar os testes das ferramentas
 
