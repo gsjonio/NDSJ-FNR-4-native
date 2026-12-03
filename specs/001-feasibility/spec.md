@@ -23,6 +23,7 @@ Não objetivos: implementar o jogo completo, oferecer launcher, prometer FPS, cr
 | F005 | Investigar execução nativa | Caminhos PPU/SPU avaliados para ausência de interpretação/JIT necessária ao MVP |
 | F006 | Decidir o próximo passo | Matriz de lacunas e decisão prosseguir/condicionado/bloqueado com justificativa |
 | F007 | Manter escopo pequeno | Experimento seguinte contribui para boot/menu/luta e não introduz recursos acessórios |
+| F008 | Manter padrão de código em inglês | Identificadores, comentários, docstrings, mensagens, exceções e chaves de saída da ferramenta em inglês; aplicar DRY, SOLID e Clean Code |
 
 ## Cenários
 
@@ -37,3 +38,5 @@ Não objetivos: implementar o jogo completo, oferecer launcher, prometer FPS, cr
 A investigação aceita a ISO no checkout ou um caminho externo. Para esta rodada de F001/F002, ler o disco em modo de consulta, comparar a identificação de `PARAM.SFO` com `PS3_DISC.SFB`, classificar o cabeçalho de `EBOOT.BIN` e guardar os hashes em relatório local. Distinguir a versão gravada na mídia de uma atualização instalada no console. Um cabeçalho opaco mantém o formato interno em aberto.
 
 Para F003, executar no Windows x64 um teste do tradutor PPU da revisão fixa com instruções sintéticas e resultados esperados. Registrar separadamente geração, compilação e execução. Para F005, localizar no código do candidato os desvios para interpretação antes de escolher qualquer runtime.
+
+Para F008, padronizar o inventário existente. O JSON passa a usar `members` e a classificação desconhecida passa a ser `unknown`. Relatórios locais anteriores podem ser regenerados pelo mesmo comando. Confirmar a identificação e os hashes após a alteração, além das mensagens de erro e ajuda da CLI.

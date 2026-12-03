@@ -35,3 +35,5 @@ Este plano não solicita criação de subagentes; tarefas independentes podem se
 Usar a listagem ISO do 7-Zip e ler apenas os membros de identificação e o executável principal. O inventário reproduzível deve gravar o resultado em `local/` e propagar erros de leitura. Se faltar um ELF PPU analisável, interromper a seleção de funções reais.
 
 Avaliar ps3recomp em checkout separado dentro de `local/`. Preferir o teste de conformidade PPU fornecido nessa revisão. Exigir execução do binário gerado e conferir o total de casos; geração isolada ou teste pulado não satisfaz esse aceite.
+
+Padronizar em inglês as strings da ferramenta de inventário para F008. Preservar as responsabilidades de leitura, parsing, hash e gravação já separadas em funções. Validar pelo ponto de entrada da CLI e por entradas inválidas.
