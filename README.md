@@ -61,11 +61,11 @@ O desenvolvimento prioriza fidelidade de simulação, imagem, áudio e entrada. 
 | Runtime candidato | Biblioteca C/C++ compilada com LLVM 22.1.8 e 11 testes nativos sintéticos aprovados |
 | Tradução SPU | 11 imagens compiladas para objetos x64; duas imagens com lacunas no pipeline |
 | Pipeline integrado | Dados locais preparados com manifesto; builds CMake `diagnostic` e `release` validados |
-| Prefixo real da inicialização | PPU antecipadamente compilada, loader/BSS, stack, argumentos, TLS, criação de mutexes, consulta de memória e relógio monotônico |
-| Verificação do host | Doze testes CTest; 25 testes Python das automações |
+| Prefixo real da inicialização | PPU antecipadamente compilada, loader/BSS, stack, argumentos, TLS, aquisição/liberação de mutexes, ID de thread, consulta/alocação de memória e relógio monotônico |
+| Verificação do host | Treze testes CTest; 25 testes Python das automações |
 | Boot completo, menu e luta | Pendentes de implementação e validação |
 
-A função isolada foi testada com um oráculo de semântica e verificação do contexto PPU. O host atual avança por código original recompilado, incluindo reservas atômicas, e para explicitamente em lacunas. O próximo serviço alcançado é `sys_lwmutex_lock`, ainda sem suporte. Testes sintéticos de memória, concorrência e relógio complementam o trace real; esses resultados não comprovam uma luta funcional. [Evidências atuais](specs/002-playable-prototype/validation.md) · [Ensaios de viabilidade](specs/001-feasibility/validation.md).
+A função isolada foi testada com um oráculo de semântica e verificação do contexto PPU. O host atual avança por código original recompilado, incluindo reservas atômicas, e para explicitamente em lacunas. Lock/unlock e o alocador já foram alcançados no prefixo real; políticas de prioridade e threads convidados continuam pendentes. Testes sintéticos de memória, concorrência e relógio complementam o trace real; esses resultados não comprovam uma luta funcional. [Evidências atuais](specs/002-playable-prototype/validation.md) · [Ensaios de viabilidade](specs/001-feasibility/validation.md).
 
 <a id="abordagem-tecnica"></a>
 

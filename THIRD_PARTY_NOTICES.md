@@ -6,7 +6,7 @@ O teste executou ferramentas Python PPU e compilou os cabeçalhos `runtime/ppu` 
 
 O host de inicialização delimitada compila o preâmbulo/helpers PPU emitidos pelo candidato, `runtime/ppu/ppu_vmx.h` e os cabeçalhos `include/ps3emu/endian.h` e `nid.h`. Seu CMake copia a licença MIT para `ps3recomp-MIT.txt` junto dos binários locais. Esse alvo usa adaptadores C++ originais e não vincula a biblioteca completa nem codecs ou intérpretes SPU.
 
-A criação nativa de lwmutex reutiliza tipos, layouts e constantes de `libs/system/sysPrxForUser.h` e `include/ps3emu/error_codes.h` da mesma revisão MIT. A implementação C/C++ divergente do candidato não é vinculada nesse adaptador.
+Os serviços nativos de lwmutex reutilizam tipos, layouts e constantes de `libs/system/sysPrxForUser.h` e `include/ps3emu/error_codes.h` da mesma revisão MIT. As transições de estado, espera FIFO e timeout usam implementação C++ original. A implementação C/C++ divergente do candidato não é vinculada nesse adaptador.
 
 O ambiente local de desenvolvimento usa CPython 3.13.17 x64, pacote NuGet `python`, com licença PSF e avisos em `local/toolchains/python.3.13.17/tools/LICENSE.txt`. Poetry 2.2.1, licença MIT, fica em ambiente próprio sob `local/poetry-env/`. Origem e preparação estão no [ambiente de desenvolvimento](docs/development-environment.md). Os arquivos das distribuições e suas dependências ficam nas pastas locais.
 

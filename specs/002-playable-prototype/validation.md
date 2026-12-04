@@ -2,7 +2,7 @@
 
 ## Estado atual — 04/12/2026
 
-20%, P01–P04 concluídas. Os dois presets passaram nos doze testes CTest e na validação dos dados reais; 25 testes Python e `poetry check --lock` passaram. A venv permanece no cache externo e `.venv` não existe no checkout. O prefixo real chegou a 21 intervalos antecipadamente compilados, com TLS, criação de mutexes, consulta de memória, relógio e reserva atômica. `diagnostic` e `release` pararam explicitamente em `sys_lwmutex_lock`, saída 2. Nenhum boot completo, menu, frame, áudio ou luta validado. As seções seguintes preservam a evolução cronológica e seus limites.
+20%, P01–P04 concluídas. Os dois presets passaram nos treze testes CTest e na validação dos dados reais; 25 testes Python passaram. A venv permanece no cache externo. O prefixo real chegou a 85 intervalos antecipadamente compilados, com TLS, criação/aquisição/liberação de mutexes, ID de thread, consulta/alocação de memória, relógio e reserva atômica. A parada atual é `cellSysmoduleLoadModule`, solicitando NETCTL. Nenhum boot completo, menu, frame, áudio ou luta validado. As seções seguintes preservam a evolução cronológica e seus limites.
 
 ## Estado inicial
 
@@ -129,3 +129,13 @@ O host com 51 intervalos voltou a compilar e o trace real retornou da rotina que
 Inspeção privada em `local/spu-gap-analysis.json`, sem alterar fontes externas ou executar SPU. A imagem rejeitada por múltiplos segmentos possui três PT_LOAD executáveis não vazios. `find_spu_functions.text_image` já monta esses segmentos em endereços locais, mas `spu_program_pipeline.code_ranges` exige um único segmento e a etapa posterior fatia o arquivo por offset/tamanho. Nessa imagem, o slice difere da imagem montada em 19.500 posições, incluindo lacunas; remover apenas a restrição de um segmento seria incorreto. A correção precisará conservar a montagem de segmentos e os limites executáveis.
 
 A outra imagem não apresenta divergência entre slice e imagem montada; as vinte palavras rejeitadas continuam dentro da seção marcada executável. A inspeção de bytes e limites sugere região de dados, mas ainda não demonstra classificação segura nem cobertura dos destinos indiretos. Não foi aplicada exclusão por offset ou remoção de diagnósticos. P07 permanece aberta e ambos os resultados são diagnóstico, não geração/execução SPU concluída.
+
+## Próxima fronteira: módulos e NETCTL
+
+O prefixo cresceu de 21 para 85 intervalos por destinos observados, sempre com build, treze testes CTest, validação real e novo trace. Histórico privado em `local/startup-trace/history/`. A execução atravessou mais aquisições/liberações e consumo da memória alocada, depois parou em `cellSysmoduleLoadModule`. O argumento identifica NETCTL conforme `cellSysmodule.h` da revisão auditada. O import e seu nome foram cruzados com o inventário.
+
+O build final em Release passou nos mesmos treze testes e na validação real. Seu trace confirmou a mesma chamada/argumento e parada controlada 2 observados em diagnóstico. Saída 2 permanece uma interrupção de diagnóstico, sem aceite de boot completo.
+
+`cellSysmodule.c` do candidato mantém somente uma tabela de flags nessa chamada; isso não comprova disponibilidade dos serviços. `cellNetCtl.c` contém adaptação offline para outro jogo: após inicialização escreve desconectado, mas devolve erro de não inicializado. Não foi incorporado esse comportamento ao FNR4 nem retornado sucesso de carregamento fictício. O jogo importa oito APIs de NETCTL, incluindo init/term, estado/info, handlers e diálogo assíncrono. A próxima implementação precisa ativar um backend nativo coerente com o alvo offline, tratar a carga dos módulos e verificar os serviços necessários, preservando parada em funcionalidades ausentes.
+
+Nenhuma fonte externa foi modificada, nenhuma conexão de rede foi iniciada e nenhum emulador foi executado. O timebase permanece testado/vinculado, sem log de primeira leitura nesse ramo real. P05/P06/P07 continuam abertas, progresso de 20%.

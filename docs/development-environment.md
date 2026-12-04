@@ -84,7 +84,7 @@ poetry run python tools/build_port.py --cmake "$visualStudioCMakeDirectory/CMake
 if ($LASTEXITCODE -ne 0) { throw 'Native host build failed' }
 ```
 
-O preset padrão `diagnostic` usa RelWithDebInfo; `--configuration release` usa Release. Ambos geram antecipadamente o trecho PPU, compilam, exigem doze testes CTest via JUnit, conferem PE x64 e executam `--validate-only` nos dados reais. As fontes originais usam `/W4 /WX`; avisos de helpers gerados ficam no log. CMake copia o aviso MIT do candidato para o diretório do build.
+O preset padrão `diagnostic` usa RelWithDebInfo; `--configuration release` usa Release. Ambos geram antecipadamente o trecho PPU, compilam, exigem treze testes CTest via JUnit, conferem PE x64 e executam `--validate-only` nos dados reais. As fontes originais usam `/W4 /WX`; avisos de helpers gerados ficam no log. CMake copia o aviso MIT do candidato para o diretório do build.
 
 O executável também pode ser iniciado diretamente, sem Python:
 

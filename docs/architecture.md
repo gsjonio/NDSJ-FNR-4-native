@@ -18,11 +18,11 @@ O pipeline atual possui `prepare_game.py` (dados/manifesto), `generate_startup.p
 | --- | --- |
 | `game_inputs` | Parsing SFO/ELF, segmentos, entrada e TLS; entradas reais e malformações sintéticas verificadas |
 | `guest_memory` | Reserva do espaço, carga, BSS, TLS/stack e regiões dinâmicas; não garante vida de spans durante liberação concorrente |
-| `process_context` | Argumentos big-endian, stack/TOC e TLS; ABI verificada somente no percurso inicial |
-| `lightweight_mutex` | Registro host e criação big-endian; lock/unlock/destroy ainda sem handlers |
-| `user_memory` | Páginas host reais, lacunas reutilizáveis e decommit; consulta alcançada no prefixo, alocação/liberação testadas sinteticamente |
+| `process_context` | Argumentos big-endian, stack/TOC, TLS e consulta de ID de 64 bits; ABI verificada somente no percurso inicial |
+| `lightweight_mutex` | Criação, lock/trylock/unlock/destroy, recursão e espera FIFO com timeout; contenção por prioridade para explicitamente |
+| `user_memory` | Páginas host reais, lacunas reutilizáveis e decommit; consulta/alocação alcançadas no prefixo, liberação testada sinteticamente |
 | `ppu_memory` | Acessos serializados e reservas por contexto, com invalidação por escrita na linha; SPU/DMA/threads convidados ainda ausentes |
-| `monotonic_time` | Microsegundos reais de relógio comum; pacing da simulação/frame/áudio ainda sem validação |
+| `monotonic_time` | Microsegundos e ticks PPU da mesma origem; conversão conferida contra oráculo de 128 bits, pacing do jogo ainda sem validação |
 | `startup` | Identidade ELF, ponte de serviços e dispatch de funções já compiladas; falha explícita nas lacunas |
 
 O orçamento inicial de memória é uma política de compatibilidade do candidato, sem afirmar medição equivalente neste jogo no console. A coerência serializada favorece correção do diagnóstico; otimizações exigem medição e preservação dos testes. Imports/syscalls invalidam reservas antes de seus efeitos diretos.

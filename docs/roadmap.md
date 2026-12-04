@@ -31,4 +31,4 @@ Usar o PC atual como referência inicial, Ryzen 7 9800X3D e RTX 5070. Determinar
 
 ## Próxima entrega
 
-P05/P06, implementar aquisição/liberação de lwmutex com efeitos e erros verificados, depois continuar pelos serviços e destinos observados. O prefixo já atravessa argumentos/TLS, criação de mutexes, consulta de memória, relógio e um par atômico. A parada atual é `sys_lwmutex_lock`. Boot completo, menu e luta permanecem pendentes; o progresso continua em 20%.
+P05/P06, implementar carga de módulos com backend nativo para os serviços NETCTL necessários ao alvo offline. A parada atual é `cellSysmoduleLoadModule`, solicitando NETCTL; a tabela de flags do candidato não comprova disponibilidade das APIs. O prefixo já atravessa argumentos/TLS, aquisição/liberação de mutexes, consulta de identidade, consulta/alocação de memória, relógio e um par atômico. P07 continua com duas rejeições SPU, agora com o erro de montagem de segmentos delimitado. Boot completo, menu e luta permanecem pendentes; progresso de 20%.
