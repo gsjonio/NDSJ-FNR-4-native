@@ -55,3 +55,13 @@ Nove testes CTest passaram. O novo teste usa template sintético não nulo, corr
 O trace real confirmou a carga/argumentos, executou a entrada e retornou de TLS. O código original percorreu a conversão de argv e avançou até um destino ainda não recompilado, encerrando com código 2. Stack, TOC e argumentos foram preservados no trace privado. A evidência cobre o contexto do prefixo de entrada; ABI de outras chamadas, threads e o restante do boot permanecem sem validação.
 
 P04 concluída e progresso de 20%, quatro critérios. P05 exige os demais serviços realmente necessários ao boot e permanece aberta. O próximo bloqueio é o destino observado no trace, a ser inspecionado antes de ampliar a tradução.
+
+## Ampliação antecipada por destinos observados
+
+Após `8ccccc6`, o trace passou a registrar identidade ELF, motivo da parada e destino ausente. O gerador aceita expansão somente para parada controlada compatível, rejeita repetição de destino já traduzido, confere limites executáveis e conserva os destinos no manifesto local. Limites de 128 intervalos e 64 KiB por intervalo, com continuidade explícita. Não há geração durante a execução do jogo.
+
+Os testes Python passaram com 25 casos, incluindo trace de outro ELF, retorno incorreto, motivo incompatível, target inválido/repetido, alinhamento, fronteiras de segmento e limite de tamanho. Cada ampliação foi seguida pelo build, pelos nove testes CTest e pela validação dos dados reais.
+
+O conjunto cresceu de dois para cinco intervalos a partir de três destinos observados. O trace atravessou um thunk com troca de TOC e duas rotinas adicionais, depois parou no import `sys_lwmutex_create`, identificado pelo banco NID auditado. Histórico de traces/resultados preservado em `local/startup-trace/history/`. O loop limitado foi encerrado nesse serviço, sem devolver sucesso fictício.
+
+Progresso permanece em 20%. Alcançar mais chamadas não fecha P05. A inspeção inicial do candidato encontrou dois modelos de lwmutex com diferenças de representação, timeout e semântica; selecionar e validar o comportamento necessário antes de integrar a criação/sincronização. O cabeçalho público de mutex do [PSL1GHT](https://github.com/ps3dev/PSL1GHT/blob/master/ppu/include/sys/mutex.h) foi consultado como referência adicional de atributos, sem incorporar código.

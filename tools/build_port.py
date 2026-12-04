@@ -20,6 +20,7 @@ def main() -> None:
     parser.add_argument("--configuration", choices=("diagnostic", "release"), default="diagnostic")
     parser.add_argument("--game-dir", type=Path, default=PROJECT_DIRECTORY / "local/game-blus30285/PS3_GAME")
     parser.add_argument("--elf", type=Path, default=PROJECT_DIRECTORY / "local/game-blus30285/PS3_GAME/USRDIR/EBOOT.elf")
+    parser.add_argument("--extend-from-trace", type=Path)
     arguments = parser.parse_args()
     arguments.cmake = arguments.cmake.resolve()
     arguments.ninja = arguments.ninja.resolve()
@@ -36,7 +37,7 @@ def main() -> None:
     result_path.write_text('{"status": "incomplete"}\n', encoding="utf-8")
     from generate_startup import DEFAULT_OUTPUT_DIRECTORY, generate_startup
 
-    generate_startup(arguments.elf.resolve(strict=True), DEFAULT_OUTPUT_DIRECTORY)
+    generate_startup(arguments.elf.resolve(strict=True), DEFAULT_OUTPUT_DIRECTORY, arguments.extend_from_trace)
     commands = [
         [str(arguments.cmake), "--preset", arguments.configuration,
          "-DCMAKE_MAKE_PROGRAM=" + str(arguments.ninja),
