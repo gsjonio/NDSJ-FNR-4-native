@@ -24,6 +24,8 @@ Antes de avançar além de TLS, preparar argc=1, argv[0]=`/dev_bdvd/PS3_GAME/USR
 
 Implementar somente `sys_initialize_tls` no primeiro avanço. Resolver o NID pelo helper auditado. Exigir que thread/template/tamanhos dos argumentos coincidam com o ELF/contexto ativo; rejeitar divergências com parada explícita. Copiar o template, zerar a cauda, ajustar r13 ao bloco TLS com viés da ABI e retornar sucesso somente após conferir os efeitos. Preservar os demais registradores. Testar padrão não nulo no template, zero-fill, reinicialização e argumentos inválidos, além do percurso real. Outros imports permanecem sem suporte até investigação específica.
 
+Ampliar o conjunto antecipado somente a partir de um trace local com saída controlada 2, motivo `uncompiled target` e identidade ELF coincidente. A automação registra esse destino no manifesto local e mantém os destinos observados nas gerações posteriores. Rejeitar endereços fora dos segmentos executáveis, trace incompatível, destino já traduzido que continua falhando ou mais de 128 intervalos. Limitar cada intervalo a 64 KiB, ao próximo descritor OPD ou ao fim do segmento, com parada em continuação ausente. Esse mecanismo só gera código antes do build; não traduz nem interpreta instruções durante a execução do jogo.
+
 ## Apresentação, entrada e áudio
 
 Um backend D3D12 no Windows, aproveitando o candidato. Validar comandos RSX, shaders, formatos, texturas, render targets e sincronização usados. XInput para um controle e WASAPI para saída. Conferir codecs reais antes de integrar bibliotecas adicionais; fixar versão e licença antes do uso. Tratar desconexão/reconexão do controle.
