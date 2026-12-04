@@ -26,6 +26,8 @@ Implementar somente `sys_initialize_tls` no primeiro avanço. Resolver o NID pel
 
 Ampliar o conjunto antecipado somente a partir de um trace local com saída controlada 2, motivo `uncompiled target` e identidade ELF coincidente. A automação registra esse destino no manifesto local e mantém os destinos observados nas gerações posteriores. Rejeitar endereços fora dos segmentos executáveis, trace incompatível, destino já traduzido que continua falhando ou mais de 128 intervalos. Limitar cada intervalo a 64 KiB, ao próximo descritor OPD ou ao fim do segmento, com parada em continuação ausente. Esse mecanismo só gera código antes do build; não traduz nem interpreta instruções durante a execução do jogo.
 
+O serviço seguinte observado é `sys_lwmutex_create`. Implementar sua criação com um objeto real de sincronização do host, registro por endereço convidado, atributos e identificador de fila em big-endian. Reutilizar os tipos/constantes da revisão auditada, sem adotar os dois modelos divergentes de lwmutex do candidato como equivalentes. Validar ponteiros, alinhamento e atributos; devolver erros específicos para argumento inválido, memória inacessível ou recriação. Conferir os 24 bytes da estrutura e preservação da memória adjacente. Serviços lock/unlock/destroy permanecem sem suporte até implementação e testes próprios; criar o recurso não comprova exclusão mútua do jogo.
+
 ## Apresentação, entrada e áudio
 
 Um backend D3D12 no Windows, aproveitando o candidato. Validar comandos RSX, shaders, formatos, texturas, render targets e sincronização usados. XInput para um controle e WASAPI para saída. Conferir codecs reais antes de integrar bibliotecas adicionais; fixar versão e licença antes do uso. Tratar desconexão/reconexão do controle.
