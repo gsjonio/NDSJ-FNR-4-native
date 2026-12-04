@@ -1,17 +1,34 @@
-# Roadmap mínimo
+# Plano até o protótipo jogável
 
-A mídia e o ELF foram analisados, e uma função real foi executada isoladamente no Windows x64. A avaliação de cobertura do MVP continua em andamento. Cada marco tem aceite próprio.
+Incremento ativo em [002 — protótipo jogável](../specs/002-playable-prototype/spec.md). Investigação anterior preservada em [001](../specs/001-feasibility/validation.md).
 
-| Marco | Resultado | Critério para avançar |
-| --- | --- | --- |
-| M0 — preparação | Prompt, SDD e repositório público | Arquivos revisados e publicação confirmada |
-| M1 — viabilidade | Identidade da cópia, auditoria do candidato e matriz de lacunas | Revisão fixa, teste sintético separado e decisão fundamentada |
-| M2 — função real | Pequeno trecho do jogo recompilado localmente | Entradas/saídas e efeitos verificados; nenhum fallback de CPU |
-| M3 — inicialização | Percurso de boot real instrumentado | Imports necessários tratados; bloqueios explícitos |
-| M4 — menu | Menu original renderizado e operável | Controle navega e alcança configuração da luta |
-| M5 — luta mínima | Exibição offline contra CPU | Início, rounds, fim e retorno ao menu; imagem, áudio e input corretos |
-| M6 — repetibilidade | Execução simples e documentada | Três lutas completas, versão/hardware/dependências e falhas registradas |
+## Objetivo e progresso
 
-Resolução e velocidade originais são a referência inicial; devem ser medidas, não presumidas. Não se garante carreira, demais modos ou jogo completo a partir do MVP.
+Uma luta original de exibição offline contra a CPU, com um par de boxeadores, uma arena, controle Xbox/XInput, áudio, resultado e retorno ao menu. Aceite final em três execuções completas no Windows x64, sem interpretação/JIT de CPU convidada.
 
-Se um bloqueio impedir avanço, registrar subsistema, evidência e menor experimento seguinte. Não rebatizar um teste sintético como port nem mudar para Xbox 360 silenciosamente.
+**Progresso verificado de 10%.** Foram concluídos dois dos 20 critérios, com cinco pontos percentuais cada. Esse índice acompanha entregas verificadas, sem estimar tempo restante ou probabilidade de sucesso. Código gerado, contagem de imports e quantidade de commits não representam critérios concluídos.
+
+| Etapa | Peso | Acumulado ao concluir | Entrega | Estado |
+| --- | --- | --- | --- | --- |
+| E0 — base | 10% | 10% | Identidade/licenças e ferramentas/ensaios verificados | Concluída, P01/P02 |
+| E1 — pipeline | 5% | 15% | Preparação local e executável integrado reproduzíveis | Em andamento, P03 |
+| E2 — PPU | 15% | 30% | Memória/ABI, serviços e inicialização real instrumentada | Pendente, P04–P06 |
+| E3 — SPU | 20% | 50% | Tradução, registro, DMA/SPURS e execução antecipada | Pendente, P07–P10 |
+| E4 — apresentação | 15% | 65% | Primeiro frame, recursos gráficos e menu original | Pendente, P11–P13 |
+| E5 — entrada/áudio | 10% | 75% | Controle XInput e áudio WASAPI verificados | Pendente, P14/P15 |
+| E6 — luta | 15% | 90% | Carregamento, rounds contra CPU e resultado/retorno | Pendente, P16–P18 |
+| E7 — validação | 10% | 100% | Desempenho, três ciclos e reconstrução documentada | Pendente, P19/P20 |
+
+Os critérios e dependências estão nas [tarefas](../specs/002-playable-prototype/tasks.md). O estado muda somente com evidência na [validação](../specs/002-playable-prototype/validation.md). Evidência invalidada reabre o critério e revisa o percentual explicitamente.
+
+## Execução
+
+Trabalhar continuamente na próxima dependência necessária, sem pedir confirmação a cada etapa. Bloqueios técnicos levam a diagnóstico, correção e nova validação. Perguntar apenas por material indispensável, decisão do usuário ou mudança do objetivo. Cada atualização informa percentual, entrega concluída, trabalho atual e bloqueio concreto.
+
+SDD proporcional e microcommits revisáveis. Código e exceções em inglês, C/C++ nos componentes do port e Python/Poetry nas automações necessárias. Código e dados derivados do jogo ficam em `local/`, fora do Git.
+
+Usar o PC atual como referência inicial, Ryzen 7 9800X3D e RTX 5070. Determinar resolução e cadência originais durante a integração. Preservar fidelidade e medir antes de otimizar. Carreira, online, outros pares/arenas e requisitos para outros PCs ficam fora deste protótipo.
+
+## Próxima entrega
+
+P03, preparação local e build integrado com validação das entradas. Na sequência, executar a entrada PPU traduzida com memória/ABI conferidos e parada explícita em lacunas. Boot, menu e luta permanecem pendentes.

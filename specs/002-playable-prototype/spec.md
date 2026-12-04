@@ -1,0 +1,31 @@
+# 002 — protótipo jogável
+
+Plano aprovado pelo usuário em 03/12/2026. Substitui a sequência limitada de experimentos por um objetivo completo, preservando as evidências de 001.
+
+## Produto e aceite
+
+Um executável nativo Windows x64 permite percorrer os menus necessários, disputar uma luta de exibição completa contra a CPU, apresentar o resultado e retornar ao menu. Recorte confirmado de dois boxeadores distintos e uma arena, com controle Xbox/XInput e áudio real. Selecionar o primeiro par distinto e a primeira arena na ordenação original disponível e registrar os identificadores localmente. Preservar simulação, animações, física, inteligência artificial e regras.
+
+Aceite em três execuções completas, sem crash, deadlock, serviço obrigatório substituído por sucesso fictício ou interpretação/JIT de PPU/SPU. Reconstruir em diretório limpo e iniciar por procedimento documentado, sem Python/Poetry necessários durante o jogo. Dados e traduções do jogo permanecem locais.
+
+## Interfaces e comportamento inicial
+
+Um único executável `fnr4.exe`, com `--game-dir` e `--elf` para arquivos locais. O modo `--validate-only` confere as entradas e encerra sem executar código do jogo. Erros e mensagens em inglês, saída não zero em entradas ausentes, incompatíveis ou truncadas. A preparação preserva ISO/ELF fornecidos, extrai para diretório ignorado e produz manifesto local com origem, identidade, hashes e arquivos necessários.
+
+CMake/Ninja, C17/C++20 e clang-cl 22.1.8. Presets de diagnóstico e Release. Candidato na revisão auditada `e85647a33ce5f9391788f0e3f52ab395a7fe6a89`. Alterações externas necessárias serão patches originais versionados, com verificação de revisão e conteúdo antes da aplicação. Não alterar silenciosamente o checkout auditado.
+
+A execução inicial é delimitada e instrumentada. Conferir carregamento PT_LOAD/BSS, stack, TLS, TOC, ABI, imports, syscalls e destinos indiretos. Interromper no primeiro serviço, instrução ou destino sem suporte. Timeout de diagnóstico distingue interrupção controlada de progresso real. Não iniciar frame clock ou subsistemas sem necessidade demonstrada.
+
+Qualquer entrada em interpretação, inclusive microinterpretador SPU, é erro fatal no ensaio real. Código sem cobertura antecipada exige tradução ou implementação nativa equivalente verificada. Registros de handlers não comprovam ABI nem semântica.
+
+## Apresentação, entrada e áudio
+
+Um backend D3D12 no Windows, aproveitando o candidato. Validar comandos RSX, shaders, formatos, texturas, render targets e sincronização usados. XInput para um controle e WASAPI para saída. Conferir codecs reais antes de integrar bibliotecas adicionais; fixar versão e licença antes do uso. Tratar desconexão/reconexão do controle.
+
+## Desempenho e acompanhamento
+
+Máquina inicial Ryzen 7 9800X3D/RTX 5070. Determinar resolução/cadência originais. Após aquecimento, p95 do tempo de frame até 1,25 vez o orçamento original, p99 até duas vezes e simulação entre 99% e 101% do tempo real. Separar carregamentos e primeira compilação de shaders. Registrar CPU/GPU/memória e percentis por execução.
+
+Vinte critérios de cinco pontos em `tasks.md`. Estado inicial de 10%, baseado nas evidências anteriores. Informar conclusão, trabalho atual e bloqueio; nenhuma aprovação intermediária repetida. Reabrir critérios cuja evidência seja invalidada. Perguntar somente por pré-requisito indispensável ou mudança de escopo.
+
+Carreira, online, seleção ampla, launcher, suporte multijogo e outras plataformas ficam fora do escopo. O objetivo depende da resolução verificável dos problemas de tradução e runtime, sem prometer viabilidade já demonstrada.
