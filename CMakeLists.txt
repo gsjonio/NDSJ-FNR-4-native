@@ -1,0 +1,35 @@
+cmake_minimum_required(VERSION 3.25)
+project(FNR4Native VERSION 0.1.0 LANGUAGES C CXX)
+
+if(NOT WIN32 OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+    message(FATAL_ERROR "This prototype requires Windows x64")
+endif()
+if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR
+   NOT CMAKE_CXX_COMPILER_VERSION VERSION_EQUAL "22.1.8")
+    message(FATAL_ERROR "Use the audited clang-cl 22.1.8 toolchain")
+endif()
+
+set(CMAKE_C_STANDARD 17)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+add_library(fnr4_input_validation STATIC src/game_inputs.cpp)
+target_include_directories(fnr4_input_validation PUBLIC src)
+target_compile_options(fnr4_input_validation PRIVATE /W4 /WX /EHsc)
+
+add_executable(fnr4 src/main.cpp)
+target_link_libraries(fnr4 PRIVATE fnr4_input_validation)
+target_compile_options(fnr4 PRIVATE /W4 /WX /EHsc)
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(test_game_inputs tests/native/test_game_inputs.cpp)
+    target_link_libraries(test_game_inputs PRIVATE fnr4_input_validation)
+    target_compile_options(test_game_inputs PRIVATE /W4 /WX /EHsc)
+    add_test(NAME game_inputs COMMAND test_game_inputs)
+    add_test(NAME host_help COMMAND fnr4 --help)
+    add_test(NAME host_requires_inputs COMMAND fnr4 --validate-only)
+    set_tests_properties(host_requires_inputs PROPERTIES WILL_FAIL TRUE)
+endif()

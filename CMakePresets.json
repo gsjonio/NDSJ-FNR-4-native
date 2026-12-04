@@ -1,0 +1,26 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/local/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "${sourceDir}/local/toolchains/llvm-22.1.8/bin/clang-cl.exe",
+        "CMAKE_CXX_COMPILER": "${sourceDir}/local/toolchains/llvm-22.1.8/bin/clang-cl.exe",
+        "BUILD_TESTING": "ON"
+      }
+    },
+    { "name": "diagnostic", "inherits": "base", "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo" } },
+    { "name": "release", "inherits": "base", "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" } }
+  ],
+  "buildPresets": [
+    { "name": "diagnostic", "configurePreset": "diagnostic", "jobs": 4 },
+    { "name": "release", "configurePreset": "release", "jobs": 4 }
+  ],
+  "testPresets": [
+    { "name": "diagnostic", "configurePreset": "diagnostic", "output": { "outputOnFailure": true }, "execution": { "noTestsAction": "error" } },
+    { "name": "release", "configurePreset": "release", "output": { "outputOnFailure": true }, "execution": { "noTestsAction": "error" } }
+  ]
+}

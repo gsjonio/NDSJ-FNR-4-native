@@ -19,3 +19,13 @@ Primeira parte de P03, após a especificação `b011817`. `tools/prepare_game.py
 Comando executado pelo Poetry externo com a ISO local, ELF recebido e 7-Zip já verificados. Manifesto em `local/game-blus30285/manifest.json`, saída zero. Na reutilização, cada arquivo preparado deve coincidir com o manifesto e os dois arquivos de origem. Testes sintéticos aceitam a cópia intacta e rejeitam mídia/ELF diferentes, arquivo alterado, ausente ou adicional, além de paths inseguros de archive/destino. A suíte Python completa passou com 21 testes.
 
 O executável e o pipeline de geração ainda estão em integração. P03 permanece aberta e o progresso continua em 10%.
+
+## Host nativo de validação
+
+Build CMake/Ninja original, C17/C++20, clang-cl 22.1.8, presets `diagnostic` e `release`. `tools/build_port.py` reutiliza a verificação da toolchain auditada, mantém logs/resultados locais e confere os testes via JUnit e a máquina PE x64.
+
+`fnr4.exe --game-dir local/game-blus30285/PS3_GAME --elf local/game-blus30285/PS3_GAME/USRDIR/EBOOT.elf --validate-only` validou metadados e ELF e retornou zero. A tabela possui cinco descritores PT_LOAD, dos quais três vazios; os dois não vazios coincidem com o inventário anterior. Os hashes das cópias ELF original/preparada coincidiram. O modo não executa código do jogo.
+
+Os três testes CTest passaram, cobrindo parsing ELF/SFO, ajuda da CLI e rejeição de entradas ausentes. Os casos binários incluem truncamentos, campos incompatíveis, overflow de intervalos, segmentos sobrepostos, descritor em BSS, entrada fora de memória executável, Title ID/versão incorretos e limites de valores. Os builds usam `/W4 /WX` no código original. Logs em `local/build/<preset>/`.
+
+A geração e o vínculo do trecho PPU permanecem necessários para encerrar P03. O executável atual rejeita execução normal com mensagem explícita de recurso indisponível.
