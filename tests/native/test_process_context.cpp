@@ -1,0 +1,126 @@
+#include "process_context.hpp"
+#include "startup_layout.hpp"
+
+#include <algorithm>
+#include <cstring>
+#include <functional>
+#include <iostream>
+#include <stdexcept>
+#include <string_view>
+
+namespace {
+
+void require(bool condition, std::string_view reason) {
+    if (!condition) {
+        throw std::runtime_error(std::string(reason));
+    }
+}
+
+void expect_rejection(const std::function<void()>& action) {
+    try {
+        action();
+    } catch (const std::runtime_error&) {
+        return;
+    }
+    throw std::runtime_error("Invalid process memory or context was accepted");
+}
+
+fnr4::ElfImage make_image() {
+    fnr4::FileBytes bytes(16);
+    for (std::size_t index = 0; index < bytes.size(); ++index) {
+        bytes[index] = static_cast<std::uint8_t>(index + 1);
+    }
+    fnr4::LoadSegment segment{0, 0x10000, bytes.size(), 64, 7};
+    fnr4::LoadSegment tls{4, 0x10004, 4, 12, 4};
+    return {std::move(bytes), {segment}, 0x10008, 0x10000, 0x10010, tls};
+}
+
+std::uint64_t read_pointer(const fnr4::GuestMemory& memory, std::uint64_t address) {
+    std::uint64_t value = 0;
+    for (const auto byte : memory.view(address, sizeof(value))) {
+        value = value * 256 + byte;
+    }
+    return value;
+}
+
+void check_arguments(fnr4::GuestMemory& memory, const fnr4::ElfImage& image) {
+    const auto context = fnr4::prepare_process_context(memory, image);
+    require(context.gpr[1] % 16 == 0, "Initial stack is not ABI-aligned");
+    require(context.gpr[2] == image.entry_toc, "Initial TOC differs from the image");
+    require(context.gpr[3] == 1, "Initial argc must contain the boot path");
+    require(context.gpr[4] >= context.gpr[1] + fnr4::startup_layout::entry_frame_size,
+            "Arguments overlap the process entry frame");
+    const auto path_address = read_pointer(memory, context.gpr[4]);
+    const auto path_bytes = memory.view(path_address, sizeof(fnr4::startup_layout::boot_path));
+    const std::string_view actual_path(reinterpret_cast<const char*>(path_bytes.data()), path_bytes.size() - 1);
+    require(actual_path == fnr4::startup_layout::boot_path, "Incorrect guest argv[0]");
+    require(path_bytes.back() == 0, "Guest boot path lacks its terminator");
+    require(read_pointer(memory, context.gpr[4] + 8) == 0, "Guest argv lacks its null pointer");
+    require(read_pointer(memory, context.gpr[5]) == 0, "Guest envp lacks its null pointer");
+    require(context.gpr[6] == 0, "Unexpected environment count");
+    require(context.gpr[7] == context.thread_id, "Incorrect initial thread ID");
+    require(context.gpr[8] == image.tls->address, "Incorrect initial TLS address");
+    require(context.gpr[9] == image.tls->file_size, "Incorrect initial TLS file size");
+    require(context.gpr[10] == image.tls->memory_size, "Incorrect initial TLS memory size");
+    require(context.gpr[12] == fnr4::startup_layout::process_page_size, "Incorrect process page size");
+}
+
+void check_memory(fnr4::GuestMemory& memory, const fnr4::ElfImage& image) {
+    memory.verify_image(image);
+    expect_rejection([&] { memory.view(0, 1); });
+    expect_rejection([&] { memory.view(0x1003f, 2); });
+    expect_rejection([&] { memory.view(0x10040, 1); });
+    auto bss = memory.view(0x10010, 1);
+    bss[0] = 0xab;
+    expect_rejection([&] { memory.verify_image(image); });
+    bss[0] = 0;
+    memory.verify_image(image);
+}
+
+void check_tls(fnr4::GuestMemory& memory, const fnr4::ElfImage& image) {
+    auto context = fnr4::prepare_process_context(memory, image);
+    context.gpr[3] = context.thread_id;
+    context.gpr[4] = image.tls->address;
+    context.gpr[5] = image.tls->file_size;
+    context.gpr[6] = image.tls->memory_size;
+    context.gpr[13] = 0;
+    auto destination = memory.view(fnr4::startup_layout::tls_image_base,
+                                   static_cast<std::size_t>(image.tls->memory_size));
+    std::fill(destination.begin(), destination.end(), 0xff);
+    ppu_context expected;
+    std::memcpy(&expected, &context, sizeof(context));
+    expected.gpr[3] = 0;
+    expected.gpr[13] = fnr4::startup_layout::tls_image_base + fnr4::startup_layout::tls_thread_pointer_offset;
+    fnr4::initialize_process_tls(memory, image, context);
+    require(std::memcmp(&expected, &context, sizeof(context)) == 0, "TLS initialization changed unrelated context state");
+    const auto source = memory.view(image.tls->address, static_cast<std::size_t>(image.tls->file_size));
+    require(std::equal(source.begin(), source.end(), destination.begin()), "TLS template was not copied");
+    require(std::all_of(destination.begin() + 4, destination.end(), [](auto byte) { return byte == 0; }),
+            "TLS tail retains stale data");
+    for (unsigned argument_register = 3; argument_register <= 6; ++argument_register) {
+        auto invalid = expected;
+        invalid.gpr[3] = invalid.thread_id;
+        invalid.gpr[argument_register] += 1;
+        expect_rejection([&] { fnr4::initialize_process_tls(memory, image, invalid); });
+    }
+    auto no_template = image;
+    no_template.tls.reset();
+    expect_rejection([&] { fnr4::initialize_process_tls(memory, no_template, context); });
+}
+
+}  // namespace
+
+int main() {
+    try {
+        const auto image = make_image();
+        fnr4::GuestMemory memory(image);
+        check_memory(memory, image);
+        check_arguments(memory, image);
+        check_tls(memory, image);
+        std::cout << "Process memory, arguments and TLS effects verified\n";
+        return 0;
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

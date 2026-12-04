@@ -1,6 +1,6 @@
 # Critérios de entrega
 
-Cada item vale cinco pontos percentuais e exige evidência em `validation.md`. Progresso atual de 15%, três critérios concluídos. Respeitar dependências técnicas e permitir integração entre subsistemas, sem antecipar aceite.
+Cada item vale cinco pontos percentuais e exige evidência em `validation.md`. Progresso atual de 20%, quatro critérios concluídos. Respeitar dependências técnicas e permitir integração entre subsistemas, sem antecipar aceite.
 
 ## E0 — base, 10%
 
@@ -13,7 +13,7 @@ Cada item vale cinco pontos percentuais e exige evidência em `validation.md`. P
 
 ## E2 — PPU, 15%
 
-- [ ] P04 — loader, memória/BSS, stack, TLS, TOC e ABI conferidos no percurso real.
+- [x] P04 — loader, memória/BSS, stack, TLS, TOC e ABI conferidos no percurso real. Contexto do prefixo de entrada validado com argumentos e TLS, nove testes CTest aprovados. Outras chamadas/threads seguem pendentes.
 - [ ] P05 — serviços de sistema/arquivos necessários à inicialização funcionam com efeitos e erros verificados.
 - [ ] P06 — entrada PPU executa até entrega aos subsistemas gráficos/SPU, com trace e sem sucesso fictício ou interpretação.
 

@@ -43,3 +43,15 @@ O host original reserva memória convidada, carrega segmentos e zera BSS, prepar
 Os oito testes CTest conferem ELF/SFO/TLS, CLI e cinco paradas de diagnóstico em subprocessos. As paradas exigem código 2 e motivo exato, evitando aceitar crash como falha esperada. A suíte Python passou com 23 testes. Dois avisos nos helpers gerados de multiplicação ficaram no log; o código original compila com `/W4 /WX`.
 
 Progresso de 15%, três critérios concluídos. P04–P06 permanecem abertos. Próxima dependência é validar o contexto completo de entrada e implementar o primeiro serviço efetivamente alcançado.
+
+## Contexto de processo e serviço TLS
+
+Em 04/12/2026, após `9364153`, loader/memória e preparação do contexto foram separados em componentes C++ testáveis. A memória confere os bytes inicializados contra o ELF, zero-fill de BSS/TLS e limites dos mapeamentos antes do dispatch. argc=1 e argv/envp big-endian ficam acima do frame de entrada, dentro da stack alinhada, com caminho original do disco e terminadores nulos.
+
+`sys_initialize_tls` é resolvido pelo helper NID da revisão auditada. Exige correspondência entre argumentos, ID da thread e template do ELF; copia dados, limpa a cauda e confere o resultado antes de ajustar r13/retorno. A ponte de import preserva o slot TOC da ABI. Outros serviços continuam parando explicitamente.
+
+Nove testes CTest passaram. O novo teste usa template sintético não nulo, corrompe BSS para conferir a detecção, rejeita acessos fora dos limites e valida argv por leitura big-endian independente do writer. Confere a reconstrução do TLS sobre dados antigos, compara o contexto inteiro com alterações somente em r3/r13 e rejeita thread, endereço, tamanhos ou template ausente.
+
+O trace real confirmou a carga/argumentos, executou a entrada e retornou de TLS. O código original percorreu a conversão de argv e avançou até um destino ainda não recompilado, encerrando com código 2. Stack, TOC e argumentos foram preservados no trace privado. A evidência cobre o contexto do prefixo de entrada; ABI de outras chamadas, threads e o restante do boot permanecem sem validação.
+
+P04 concluída e progresso de 20%, quatro critérios. P05 exige os demais serviços realmente necessários ao boot e permanece aberta. O próximo bloqueio é o destino observado no trace, a ser inspecionado antes de ampliar a tradução.

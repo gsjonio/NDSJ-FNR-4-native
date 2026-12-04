@@ -3,6 +3,9 @@
 #include "ppu_recomp.h"
 #include "startup_identity.hpp"
 #include "ps3emu/endian.h"
+#include "ps3emu/nid.h"
+#include "process_context.hpp"
+#include "startup_layout.hpp"
 
 #include <windows.h>
 #include <bcrypt.h>
@@ -13,13 +16,11 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <memory>
 #include <limits>
 #include <mutex>
 #include <stdexcept>
 #include <string>
 #include <thread>
-#include <vector>
 
 extern "C" {
 std::uint8_t* vm_base = nullptr;
@@ -35,13 +36,6 @@ PPU_THREAD_LOCAL void (*g_trampoline_fn)(void*) = nullptr;
 
 namespace {
 
-constexpr std::uint64_t address_space_size = std::uint64_t{1} << 32;
-constexpr std::uint32_t stack_top = 0x0ff00000;
-constexpr std::uint32_t stack_size = 0x00100000;
-constexpr std::uint32_t process_page_size = 0x00100000;
-constexpr std::uint32_t tls_image_base = 0x10f00000;
-constexpr std::uint32_t tls_image_size = 0x00100000;
-constexpr std::uint32_t tls_thread_pointer_offset = 0x7000;
 constexpr auto startup_timeout = std::chrono::seconds(15);
 
 [[noreturn]] void stop_startup(const char* reason) {
@@ -49,91 +43,35 @@ constexpr auto startup_timeout = std::chrono::seconds(15);
     std::exit(2);
 }
 
-void release_arena(std::uint8_t* pointer) {
-    if (pointer) {
-        VirtualFree(pointer, 0, MEM_RELEASE);
-    }
-}
+fnr4::GuestMemory* active_memory = nullptr;
+const fnr4::ElfImage* active_image = nullptr;
 
-class GuestMemory;
-GuestMemory* active_memory = nullptr;
-
-class GuestMemory {
+class ActiveGuest {
 public:
-    explicit GuestMemory(const fnr4::ElfImage& image)
-        : arena_(static_cast<std::uint8_t*>(VirtualAlloc(
-              nullptr, address_space_size, MEM_RESERVE, PAGE_NOACCESS)), release_arena) {
-        if (!arena_) {
-            throw std::runtime_error("Cannot reserve the guest address space");
-        }
-        for (const auto& segment : image.load_segments) {
-            map(segment.address, segment.memory_size);
-            std::memcpy(arena_.get() + segment.address, image.bytes.data() + segment.file_offset,
-                        static_cast<std::size_t>(segment.file_size));
-            const auto zero_size = segment.memory_size - segment.file_size;
-            std::memset(arena_.get() + segment.address + segment.file_size, 0,
-                        static_cast<std::size_t>(zero_size));
-        }
-        map(stack_top - stack_size, stack_size);
-        if (image.tls && image.tls->memory_size != 0) {
-            if (image.tls->memory_size > tls_image_size) {
-                throw std::runtime_error("TLS template exceeds the diagnostic TLS region");
-            }
-            map(tls_image_base, tls_image_size);
-            std::memcpy(arena_.get() + tls_image_base, image.bytes.data() + image.tls->file_offset,
-                        static_cast<std::size_t>(image.tls->file_size));
-        }
-        vm_base = arena_.get();
-        active_memory = this;
+    ActiveGuest(fnr4::GuestMemory& memory, const fnr4::ElfImage& image) {
+        active_memory = &memory;
+        active_image = &image;
+        vm_base = memory.base();
     }
-
-    ~GuestMemory() {
+    ~ActiveGuest() {
         active_memory = nullptr;
+        active_image = nullptr;
         vm_base = nullptr;
     }
-
-    GuestMemory(const GuestMemory&) = delete;
-    GuestMemory& operator=(const GuestMemory&) = delete;
-
-    std::uint8_t* checked_pointer(std::uint64_t address, std::size_t size) {
-        for (const auto& range : ranges_) {
-            if (address < range.address || address > range.end) {
-                continue;
-            }
-            if (size <= range.end - address) {
-                return arena_.get() + address;
-            }
-        }
-        std::fprintf(stderr, "[startup] unmapped memory address=0x%llX size=%zu\n", address, size);
-        stop_startup("unmapped guest memory");
-    }
-
-private:
-    void map(std::uint64_t address, std::uint64_t size) {
-        if (address > address_space_size || size > address_space_size - address) {
-            throw std::runtime_error("Guest mapping exceeds the address space");
-        }
-        for (const auto& range : ranges_) {
-            if (address < range.end && address + size > range.address) {
-                throw std::runtime_error("Guest mapping overlaps an existing region");
-            }
-        }
-        if (!VirtualAlloc(arena_.get() + address, static_cast<SIZE_T>(size), MEM_COMMIT, PAGE_READWRITE)) {
-            throw std::runtime_error("Cannot commit guest memory");
-        }
-        ranges_.push_back({address, address + size});
-    }
-
-    struct Range { std::uint64_t address; std::uint64_t end; };
-    std::unique_ptr<std::uint8_t, decltype(&release_arena)> arena_;
-    std::vector<Range> ranges_;
+    ActiveGuest(const ActiveGuest&) = delete;
+    ActiveGuest& operator=(const ActiveGuest&) = delete;
 };
 
 std::uint8_t* checked_memory(std::uint64_t address, std::size_t size) {
     if (!active_memory) {
         stop_startup("guest memory is not initialized");
     }
-    return active_memory->checked_pointer(address, size);
+    try {
+        return active_memory->view(address, size).data();
+    } catch (const std::exception& error) {
+        std::fprintf(stderr, "[startup] memory address=0x%llX size=%zu: %s\n", address, size, error.what());
+        stop_startup("unmapped guest memory");
+    }
 }
 
 template <typename Integer>
@@ -232,6 +170,19 @@ void fnr4_trace_function(ppu_context* context) {
 }
 
 void ps3_hle_call(unsigned int nid, ppu_context* context) {
+    static const auto initialize_tls_nid = ps3_compute_nid("sys_initialize_tls");
+    if (nid == initialize_tls_nid && active_memory && active_image) {
+        try {
+            fnr4::initialize_process_tls(*active_memory, *active_image, *context);
+        } catch (const std::exception& error) {
+            std::fprintf(stderr, "[startup] TLS initialization rejected: %s\n", error.what());
+            show_context(*context);
+            stop_startup("invalid TLS initialization");
+        }
+        vm_write64(context->gpr[1] + fnr4::startup_layout::caller_toc_offset, context->gpr[2]);
+        std::fprintf(stderr, "[startup] sys_initialize_tls completed; template and zero-fill verified\n");
+        return;
+    }
     std::fprintf(stderr, "[startup] unsupported import 0x%08X\n", nid);
     show_context(*context);
     stop_startup("unsupported firmware import");
@@ -253,18 +204,9 @@ void trace_startup(const ElfImage& image) {
         throw std::runtime_error("ELF differs from the image used for native code generation");
     }
     GuestMemory memory(image);
-    ppu_context context{};
-    context.gpr[1] = stack_top;
-    context.gpr[2] = image.entry_toc;
-    context.gpr[7] = 1;
-    if (image.tls) {
-        context.gpr[8] = image.tls->address;
-        context.gpr[9] = image.tls->file_size;
-        context.gpr[10] = image.tls->memory_size;
-        context.gpr[13] = tls_image_base + tls_thread_pointer_offset;
-    }
-    context.gpr[12] = process_page_size;
-    context.thread_id = 1;
+    ActiveGuest binding(memory, image);
+    auto context = prepare_process_context(memory, image);
+    std::fprintf(stderr, "[startup] image bytes/BSS and process arguments initialized\n");
     std::jthread watchdog([](std::stop_token stop_token) {
         std::mutex mutex;
         std::condition_variable_any condition;
