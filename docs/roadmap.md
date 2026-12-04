@@ -6,12 +6,12 @@ Incremento ativo em [002 — protótipo jogável](../specs/002-playable-prototyp
 
 Uma luta original de exibição offline contra a CPU, com um par de boxeadores, uma arena, controle Xbox/XInput, áudio, resultado e retorno ao menu. Aceite final em três execuções completas no Windows x64, sem interpretação/JIT de CPU convidada.
 
-**Progresso verificado de 10%.** Foram concluídos dois dos 20 critérios, com cinco pontos percentuais cada. Esse índice acompanha entregas verificadas, sem estimar tempo restante ou probabilidade de sucesso. Código gerado, contagem de imports e quantidade de commits não representam critérios concluídos.
+**Progresso verificado de 15%.** Foram concluídos três dos 20 critérios, com cinco pontos percentuais cada. Esse índice acompanha entregas verificadas, sem estimar tempo restante ou probabilidade de sucesso. Código gerado, contagem de imports e quantidade de commits não representam critérios concluídos.
 
 | Etapa | Peso | Acumulado ao concluir | Entrega | Estado |
 | --- | --- | --- | --- | --- |
 | E0 — base | 10% | 10% | Identidade/licenças e ferramentas/ensaios verificados | Concluída, P01/P02 |
-| E1 — pipeline | 5% | 15% | Preparação local e executável integrado reproduzíveis | Em andamento, P03 |
+| E1 — pipeline | 5% | 15% | Preparação local e executável integrado reproduzíveis | Concluída, P03 |
 | E2 — PPU | 15% | 30% | Memória/ABI, serviços e inicialização real instrumentada | Pendente, P04–P06 |
 | E3 — SPU | 20% | 50% | Tradução, registro, DMA/SPURS e execução antecipada | Pendente, P07–P10 |
 | E4 — apresentação | 15% | 65% | Primeiro frame, recursos gráficos e menu original | Pendente, P11–P13 |
@@ -31,4 +31,4 @@ Usar o PC atual como referência inicial, Ryzen 7 9800X3D e RTX 5070. Determinar
 
 ## Próxima entrega
 
-P03, preparação local e build integrado com validação das entradas. Na sequência, executar a entrada PPU traduzida com memória/ABI conferidos e parada explícita em lacunas. Boot, menu e luta permanecem pendentes.
+P04/P05, validar o contexto completo de entrada e implementar o serviço TLS alcançado pela entrada nativa. O trace já parou no primeiro import com erro explícito. Boot, menu e luta permanecem pendentes.

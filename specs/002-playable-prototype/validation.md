@@ -29,3 +29,17 @@ Build CMake/Ninja original, C17/C++20, clang-cl 22.1.8, presets `diagnostic` e `
 Os três testes CTest passaram, cobrindo parsing ELF/SFO, ajuda da CLI e rejeição de entradas ausentes. Os casos binários incluem truncamentos, campos incompatíveis, overflow de intervalos, segmentos sobrepostos, descritor em BSS, entrada fora de memória executável, Title ID/versão incorretos e limites de valores. Os builds usam `/W4 /WX` no código original. Logs em `local/build/<preset>/`.
 
 A geração e o vínculo do trecho PPU permanecem necessários para encerrar P03. O executável atual rejeita execução normal com mensagem explícita de recurso indisponível.
+
+## Pipeline integrado e primeira entrada real
+
+Em 04/12/2026, P03 foi concluída. `tools/build_port.py` verifica revisão/fontes do candidato e toolchain, gera dois intervalos PPU delimitados, configura/compila o host, exige os oito testes CTest no JUnit, confere máquina PE x64 e valida os dados reais. A preparação produziu 73 arquivos com hashes. `diagnostic` e `release` foram compilados e validados; logs em `local/build/`.
+
+O gerador reutiliza loader, disassembler e lifter da revisão fixa. OPD fornece limites superiores para os intervalos, sem provar que contêm somente uma função lógica. Chamadas externas ganham parada explícita ou encaminhamento de import; instruções sem suporte viram parada, e continuações silenciosamente ausentes são rejeitadas. Fontes, descritores, endereços, manifesto e hash da identidade ficam em `local/generated/startup/`.
+
+O host original reserva memória convidada, carrega segmentos e zera BSS, prepara stack/TLS e verifica o SHA-256 do ELF contra a identidade da geração. Reutiliza helpers de endianness/PPU do candidato. O alvo delimitado não vincula biblioteca completa, interpretador SPU ou decoder de instruções em tempo de execução. Serviço, instrução, destino ou memória sem suporte encerra com código 2. Watchdog limita a execução a 15 segundos; a automação externa tem timeout de 20 segundos.
+
+`poetry run python tools/trace_startup.py` executou a entrada real e a primeira rotina chamada, depois parou no import `sys_initialize_tls`, com saída 2. Registrou ID de thread 1, endereço do template TLS, oito bytes inicializados, 513 bytes de memória, stack e TOC. Demonstra um prefixo real antecipadamente compilado em x64. Não comprova boot, funcionamento do serviço TLS, ABI completa, menu ou luta. O contexto argc/argv ainda precisa ser implementado antes de ultrapassar essa chamada.
+
+Os oito testes CTest conferem ELF/SFO/TLS, CLI e cinco paradas de diagnóstico em subprocessos. As paradas exigem código 2 e motivo exato, evitando aceitar crash como falha esperada. A suíte Python passou com 23 testes. Dois avisos nos helpers gerados de multiplicação ficaram no log; o código original compila com `/W4 /WX`.
+
+Progresso de 15%, três critérios concluídos. P04–P06 permanecem abertos. Próxima dependência é validar o contexto completo de entrada e implementar o primeiro serviço efetivamente alcançado.

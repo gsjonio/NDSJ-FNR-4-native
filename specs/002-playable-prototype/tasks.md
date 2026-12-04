@@ -1,6 +1,6 @@
 # Critérios de entrega
 
-Cada item vale cinco pontos percentuais e exige evidência em `validation.md`. Progresso atual de 10%, dois critérios concluídos. Respeitar dependências técnicas e permitir integração entre subsistemas, sem antecipar aceite.
+Cada item vale cinco pontos percentuais e exige evidência em `validation.md`. Progresso atual de 15%, três critérios concluídos. Respeitar dependências técnicas e permitir integração entre subsistemas, sem antecipar aceite.
 
 ## E0 — base, 10%
 
@@ -9,7 +9,7 @@ Cada item vale cinco pontos percentuais e exige evidência em `validation.md`. P
 
 ## E1 — pipeline, 5%
 
-- [ ] P03 — preparação dos dados, manifesto e build integrado reproduzíveis; executável valida entradas reais e sintéticas sem executar o jogo.
+- [x] P03 — preparação dos dados, manifesto e build integrado reproduzíveis; executável valida entradas reais e sintéticas sem executar o jogo. Oito testes CTest e 23 testes Python passaram; dados reais validados. Modo separado de trace executou prefixo PPU e parou no primeiro import.
 
 ## E2 — PPU, 15%
 

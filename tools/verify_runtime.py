@@ -45,13 +45,8 @@ def read_arguments() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def verify_toolchain(arguments: argparse.Namespace) -> tuple[str, str]:
-    """Check explicit tool paths and the audited candidate/compiler versions."""
-    ctest_path = arguments.cmake.parent / "ctest.exe"
-    for tool_path in (arguments.cmake, arguments.ninja, arguments.compiler, ctest_path):
-        if not tool_path.is_file():
-            raise FileNotFoundError(f"Required build tool was not found: {tool_path}")
-
+def verify_candidate() -> str:
+    """Require the audited revision and unchanged candidate build sources."""
     revision_command = ["git", "-C", str(CANDIDATE_DIRECTORY), "rev-parse", "HEAD"]
     revision = subprocess.check_output(revision_command, text=True).strip()
     if revision != EXPECTED_REVISION:
@@ -64,6 +59,16 @@ def verify_toolchain(arguments: argparse.Namespace) -> tuple[str, str]:
     source_status = subprocess.check_output(source_status_command, text=True).strip()
     if source_status:
         raise ValueError("Candidate build sources differ from the audited revision")
+    return revision
+
+
+def verify_toolchain(arguments: argparse.Namespace) -> tuple[str, str]:
+    """Check explicit tool paths and the audited candidate/compiler versions."""
+    ctest_path = arguments.cmake.parent / "ctest.exe"
+    for tool_path in (arguments.cmake, arguments.ninja, arguments.compiler, ctest_path):
+        if not tool_path.is_file():
+            raise FileNotFoundError(f"Required build tool was not found: {tool_path}")
+    revision = verify_candidate()
 
     compiler_command = [str(arguments.compiler), "--version"]
     compiler_output = subprocess.check_output(compiler_command, text=True)

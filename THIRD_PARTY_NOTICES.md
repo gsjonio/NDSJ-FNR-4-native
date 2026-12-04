@@ -4,6 +4,8 @@ O código versionado contém contribuições originais. O experimento local usa 
 
 O teste executou ferramentas Python PPU e compilou os cabeçalhos `runtime/ppu` desse checkout. A licença permanece junto da cópia local. O candidato e seus componentes de terceiros estão descritos na [auditoria](docs/ps3recomp-audit.md). Qualquer distribuição futura de código ou porções substanciais sob MIT deve incluir o aviso aplicável.
 
+O host de inicialização delimitada compila o preâmbulo/helpers PPU emitidos pelo candidato, `runtime/ppu/ppu_vmx.h` e `include/ps3emu/endian.h`. Seu CMake copia a licença MIT para `ps3recomp-MIT.txt` junto dos binários locais. Esse alvo usa adaptadores C++ originais e não vincula a biblioteca completa nem codecs ou intérpretes SPU.
+
 O ambiente local de desenvolvimento usa CPython 3.13.17 x64, pacote NuGet `python`, com licença PSF e avisos em `local/toolchains/python.3.13.17/tools/LICENSE.txt`. Poetry 2.2.1, licença MIT, fica em ambiente próprio sob `local/poetry-env/`. Origem e preparação estão no [ambiente de desenvolvimento](docs/development-environment.md). Os arquivos das distribuições e suas dependências ficam nas pastas locais.
 
 O build local do runtime usa LLVM 22.1.8 x64 do [release oficial](https://github.com/llvm/llvm-project/releases/tag/llvmorg-22.1.8), sob [Apache-2.0 com exceções LLVM](https://github.com/llvm/llvm-project/blob/llvmorg-22.1.8/llvm/LICENSE.TXT). Essa ferramenta fica em `local/toolchains/llvm-22.1.8/`.
