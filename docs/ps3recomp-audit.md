@@ -53,3 +53,13 @@ Em 03/12/2026, LLVM 22.1.8 x64 foi obtido do [release oficial](https://github.co
 O runtime C17/C++20 compilou com clang-cl, CMake/Ninja e Windows SDK. O build Release ligou ATRAC LGPL e os testes, desativou Vulkan e FFmpeg runtime e incluiu as fontes Windows/D3D12. A biblioteca local passou por 11 testes nativos selecionados, executados com dados sintéticos. A automação original está em `tools/verify_runtime.py` e o [guia de ambiente](development-environment.md#compilar-e-verificar-o-runtime-candidato) documenta seu uso.
 
 `dumpbin` confirmou que a biblioteca produzida define `spu_interp_run` e `spu_interp_run_until`. A compilação verifica a disponibilidade da toolchain e desses componentes. A adoção no port permanece condicionada à cobertura e à exclusão dos percursos de interpretação necessários ao jogo. Esse build também inclui o componente ATRAC LGPL descrito acima, sem distribuição de binários.
+
+## Cobertura inicial PPU/SPU
+
+A fronteira estática da entrada PPU percorreu 70 funções com limites explícitos e observou 14 imports. A tabela gerada contém 230 dos 331 imports do jogo. Há registros contextuais separados no runtime, inclusive TLS, relógio, thread e mutex. Presença de registro não comprova implementação correta. `sys_prx_register_library` ficou sem handler identificado na fronteira pesquisada. Chamadas indiretas e destinos adiados impedem tratar esse levantamento como cobertura completa.
+
+O dispatcher `runtime/ppu/ppu_hle.cpp` devolve sucesso por padrão para NIDs não registrados. O modo `PS3_HLE_UNRESOLVED=fail` devolve erro genérico. O próximo ensaio precisa configurar esse modo e parar explicitamente ao observar uma lacuna, pois a configuração por si só não aborta necessariamente a execução.
+
+O pipeline estrito `build_spu_workloads.py --input` rejeitou duas das 13 imagens SPU distintas. Uma possui múltiplos segmentos executáveis e outra emitiu 20 palavras sem decodificação. As 11 fontes aceitas compilaram para objetos AMD64. O pipeline omitiu todos os registros porque a cobertura permaneceu incompleta. Workloads, DMA, sincronização e overlays ainda não foram executados ou validados.
+
+Relatórios, comandos, limites e a decisão condicionada de continuidade estão na [validação](../specs/001-feasibility/validation.md#cobertura-estatica-da-entrada-ppu) e em [D010](decisions.md#d010--continuar-por-um-percurso-inicial-ppu-delimitado).

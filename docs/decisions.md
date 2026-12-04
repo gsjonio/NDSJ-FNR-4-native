@@ -68,3 +68,15 @@ Usar C/C++ para os componentes do port, incluindo lógica recompilada, runtime, 
 Usar Python quando a tarefa exigir automação de desenvolvimento, como extração, uso de ferramentas de análise existentes, geração de código, compilação e testes. As ferramentas verificadas servem de base para esses procedimentos.
 
 A prioridade de desempenho será verificada com medições reproduzíveis de CPU, GPU, memória e tempo de frame conforme os percursos do jogo estiverem disponíveis. A escolha de linguagem acompanha o controle necessário sobre esses componentes. Os critérios de fidelidade da constituição continuam orientando a implementação e as otimizações.
+
+<a id="d010--continuar-por-um-percurso-inicial-ppu-delimitado"></a>
+
+## D010 — continuar por um percurso inicial PPU delimitado
+
+Em 03/12/2026, continuidade adotada com condições após T019–T021.
+
+O runtime candidato compilou e passou por 11 testes nativos sintéticos. Onze imagens SPU compilaram para objetos AMD64, enquanto duas foram rejeitadas pelo pipeline automático. A análise inicial PPU identificou serviços e limites que precisam de observação. Evidências e matriz de lacunas estão na [validação](../specs/001-feasibility/validation.md#lacunas-e-continuidade-apos-t019t021).
+
+Manter o candidato em avaliação. O próximo passo é especificar um harness C/C++ que execute somente o percurso PPU inicial traduzido, com memória e ABI conferidos, trace, timeout e parada explícita no primeiro limite sem suporte. Conferir registros e comportamento dos serviços realmente alcançados. Não mascarar a ausência de handler devolvendo sucesso nem usar interpretação para ultrapassar lacunas.
+
+A integração final exige resolver os percursos SPU necessários ao MVP e demonstrar execução nativa. Renderização, áudio e desempenho do jogo permanecem sem validação. Essa decisão autoriza a investigação delimitada e mantém T009 aberta.

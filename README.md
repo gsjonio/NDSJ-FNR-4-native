@@ -58,6 +58,8 @@ O desenvolvimento prioriza fidelidade de simulação, imagem, áudio e entrada. 
 | Programas SPU embutidos | 15 imagens extraídas, com 13 conteúdos distintos |
 | Conformidade PPU sintética | 1.533 verificações aprovadas no Windows x64 |
 | Primeira função real | Três instruções traduzidas e executadas em x64, com 1.039 casos aprovados |
+| Runtime candidato | Biblioteca C/C++ compilada com LLVM 22.1.8 e 11 testes nativos sintéticos aprovados |
+| Tradução SPU | 11 imagens compiladas para objetos x64; duas imagens com lacunas no pipeline |
 | Inicialização, menu e luta | Pendentes de implementação e validação |
 
 A função real foi testada isoladamente com um oráculo de semântica das instruções e verificação do contexto PPU. Seu propósito dentro do jogo ainda está em investigação. Os resultados e os limites de cada ensaio estão no registro de validação. [Consultar evidências](specs/001-feasibility/validation.md).
@@ -88,6 +90,8 @@ O candidato avaliado é ps3recomp, na revisão fixa registrada na auditoria. Sua
 | MSVC x64 e candidato na revisão auditada | Compilação do ensaio da função PPU |
 
 O ambiente verificado usa **CPython 3.13.17 x64**, **Poetry 2.2.1**, **7-Zip 26.01** e **MSVC 19.50.35723**. Os requisitos de CPU, GPU e memória para jogar serão definidos após execução e medição do fluxo completo.
+
+O ensaio do runtime requer também **LLVM 22.1.8**, CMake, Ninja e Windows SDK. O comando reproduzível e as opções desse build estão no [guia de ambiente](docs/development-environment.md#compilar-e-verificar-o-runtime-candidato).
 
 ### Preparar o checkout
 

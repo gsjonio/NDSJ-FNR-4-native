@@ -246,3 +246,61 @@ O caso `vm_write_watch_strict` possui falha esperada configurada por `WILL_FAIL`
 Um ensaio de rejeição aceitou o JUnit real e rejeitou seis mutações, cobrindo teste ausente, duplicado, falha, erro, teste pulado e status não executado. Os 18 testes existentes de inventário também passaram na venv externa. Comandos, opções, hash da biblioteca e saída ficam em `local/runtime-build-llvm22/result.json`, `configure.log`, `build.log`, `ctest.log` e `native-tests.xml`.
 
 O ensaio não executou código SPU do jogo, testes de interpretador, emulador ou boot. Aprovação desses testes de componentes não valida apresentação D3D12, áudio, compatibilidade do jogo nem desempenho do MVP.
+
+<a id="cobertura-estatica-da-entrada-ppu"></a>
+
+## Cobertura estática da entrada PPU
+
+T020 e investigação parcial de T009, em 03/12/2026. Um percurso estático limitado foi iniciado na entrada de código indicada pelo descritor do ELF. O relatório privado `local/analysis-blus30285/startup-coverage.json` preserva endereços, arestas, imports e motivos de parada.
+
+Limites de 128 funções, profundidade de quatro chamadas e 1.024 instruções por função. Foram visitadas 70 funções e observados 14 imports nesse conjunto de arestas. Permaneceram 86 destinos adiados por profundidade, 15 ocorrências de chamadas indiretas e três ocorrências do limite de instruções. Condições de branch não foram avaliadas e a continuação após chamadas foi explorada estaticamente. Esse conjunto aproxima possíveis percursos iniciais e não comprova quais chamadas o jogo executará.
+
+```powershell
+poetry run python local/ps3recomp/tools/gen_hle_nids.py --all --out local/analysis-blus30285/ppu_hle_nids.cpp
+```
+
+A tabela gerada contém 1.244 handlers de 93 módulos. Dos 331 imports, 230 aparecem nessa tabela. Uma busca complementar por registros contextuais literais ou por `ps3_compute_nid` nas fontes `.cpp` de `runtime/` encontrou declarações para 45 imports, com sobreposição de 19. Os outros 75 não aparecem nesses dois conjuntos pesquisados. Esses números descrevem declarações encontradas, sem provar vínculo, registro efetivo, ABI ou comportamento correto. Registros dinâmicos, macros e outras fontes exigem conferência posterior.
+
+A inspeção de `runtime/ppu/ppu_sysprx.cpp` confirmou registros separados para TLS, relógio e identificação da thread, além de overrides de mutex. Isso explica por que ausência na tabela gerada não basta para classificar um import como ausente no runtime. Os callbacks de saída `_sys_process_atexitspawn` e `_sys_process_at_Exitspawn` estão associados a `crt_ok`, que devolve sucesso sem implementar o ciclo de vida completo.
+
+Entre os 14 imports da fronteira inicial, `sys_prx_register_library` ficou sem declaração identificada em ambos os conjuntos. A busca por nome e NID nas fontes `runtime/`, `libs/` e na tabela gerada encontrou somente a constante do syscall de registro, sem handler correspondente identificado. O uso real e os dados de entrada ainda precisam ser observados no experimento delimitado de inicialização.
+
+`runtime/ppu/ppu_hle.cpp` retorna `CELL_OK` por padrão para NIDs não registrados. `PS3_HLE_UNRESOLVED=fail` altera o retorno para erro genérico, sem abortar necessariamente a execução. O próximo ensaio deve configurar esse modo e interromper explicitamente ao observar um import não suportado. Um retorno fabricado de sucesso não serve como evidência de compatibilidade.
+
+## Pipeline antecipado SPU
+
+T021/F005/F006, em 03/12/2026. Um primeiro ensaio direto de `spu_lifter.py --auto-functions` retornou zero para as 13 imagens distintas. Esse resultado foi tratado apenas como geração exploratória. O pipeline de inventário e registro aplicou verificações adicionais e rejeitou duas imagens.
+
+```powershell
+poetry run python local/ps3recomp/tools/build_spu_workloads.py --input local/media-check/PS3_GAME/USRDIR/EBOOT.elf --lifted local/analysis-blus30285/spu-pipeline --out local/analysis-blus30285/spu-pipeline/spu_workloads.c --title FNR4 --constructor
+```
+
+Resultado observado de `0/13 candidates registered; complete=False`, saída 1 e nenhum registro de workloads emitido. O pipeline reconheceu 11 programas geráveis, mas omitiu seus registros porque a cobertura total permaneceu incompleta. A opção de aceitação parcial não foi usada.
+
+As duas rejeições foram registradas no inventário privado.
+
+- Uma imagem tem múltiplos segmentos PT_LOAD executáveis, enquanto o pipeline automático aceita exatamente um.
+- Outra produz 20 ocorrências `.word` sem decodificação no caminho desse pipeline. A classificação dessas palavras como código ou dados e a diferença em relação ao ensaio direto continuam em investigação.
+
+Os 11 arquivos C aceitos foram compilados separadamente com clang-cl 22.1.8, `/c /O1 /std:c17 /clang:-msse4.1`, usando os includes `runtime/spu` e `include` da revisão fixa. Todos retornaram zero. Os cabeçalhos COFF dos 11 objetos confirmaram máquina AMD64 `0x8664`. Comandos e resultados estão em `local/analysis-blus30285/compile_spu_trial.py` e `spu-objects/result.json`, com um log por imagem. As fontes e os objetos permanecem locais.
+
+Esse ensaio verificou geração e compilação dos 11 corpos. Não vinculou nem executou os workloads, não comparou seus resultados com hardware e não demonstrou cobertura de overlays, código carregado dinamicamente, canais, DMA ou sincronização SPURS.
+
+<a id="lacunas-e-continuidade-apos-t019t021"></a>
+
+## Lacunas e continuidade após T019–T021
+
+Decisão condicionada registrada em D010. A toolchain nativa está utilizável para experimentos. A cobertura necessária ao MVP continua aberta em T009.
+
+| Lacuna observada | Impacto | Menor verificação seguinte |
+| --- | --- | --- |
+| `sys_prx_register_library` sem handler identificado na fronteira estática | Possível interrupção durante o CRT | Executar somente o percurso PPU inicial traduzido, com trace e parada no primeiro serviço sem suporte |
+| Imports declarados podem ser stubs, no-ops ou ter ABI inadequada | Um registro pode devolver estado insuficiente | Conferir implementação e efeitos dos imports realmente alcançados |
+| Duas imagens SPU rejeitadas pelo pipeline | Cobertura antecipada de todos os programas embutidos não demonstrada | Conferir segmentos executáveis e separar código/dados nas rejeições, antes de alterar o tradutor |
+| Interpretação SPU incluída no runtime | Build experimental ainda permite caminhos incompatíveis com o produto | Criar guarda de diagnóstico para impedir desvio para interpretação no ensaio real |
+| Chamadas indiretas, destinos adiados e overlays ainda não cobertos | A fronteira inicial não representa o jogo completo | Ampliar o conjunto somente a partir de destinos observados ou demonstrados |
+| Renderização, áudio, input e tempos de frame do jogo não medidos | Nenhuma evidência de fidelidade ou desempenho do MVP | Avançar para esses testes após um percurso de inicialização verificável |
+
+O próximo experimento é um harness C/C++ de inicialização PPU delimitada, precedido de especificação própria. Deve carregar os segmentos locais, inicializar contexto/TOC/stack conforme o ABI e registrar entradas e limites. Deve parar diante de import, syscall, instrução ou destino sem suporte, impedir interpretação e ter timeout. Sucesso nesse ensaio significa somente alcançar um limite definido e verificável do CRT. Boot completo, menu e luta permanecem marcos distintos.
+
+README, auditoria, tarefas e decisões foram atualizados com esses resultados. Uma verificação percorreu 50 links e âncoras locais da documentação versionada, sem referências ausentes. A revisão de staged tree e arquivos rastreados manteve fontes geradas, objetos, relatórios privados e material do jogo fora do Git.

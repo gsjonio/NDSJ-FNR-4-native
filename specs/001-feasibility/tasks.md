@@ -20,12 +20,13 @@
 - [x] T006 — fixar revisão do candidato e auditar licença, código e toolchain. F003/F005. Auditoria inicial em `docs/ps3recomp-audit.md`; adoção do runtime condicionada à cobertura do jogo.
 - [x] T007 — executar teste sintético e registrar resultado. F003. Conformidade PPU compilada e executada no Windows x64, 1.533 verificações passaram.
 - [x] T008 — confirmar executável utilizável; identificar imports, funções e imagens SPU. F001/F004. ELF recebido e validado, inventário estático inicial de 331 imports, 28.958 entradas de função por OPD e 15 imagens SPU.
-- [ ] T009 — avaliar cobertura, caminhos de CPU e lacunas do MVP. F004/F005. Depende de T006/T008.
+- [ ] T009 — avaliar cobertura, caminhos de CPU e lacunas do MVP. F004/F005. Matriz inicial após T019–T021 registrada; uso real de imports, chamadas indiretas, overlays e exclusão de interpretação ainda pendentes.
 - [x] T019 — compilar o runtime C/C++ da revisão auditada e executar testes nativos selecionados. F003/F005. LLVM 22.1.8, biblioteca Release gerada e 11 testes sintéticos aprovados. Automação em `tools/verify_runtime.py`; interpretação SPU presente na biblioteca experimental.
-- [ ] T020 — rastrear a entrada PPU e cruzar imports com os handlers do candidato. F004/F005.
-- [ ] T021 — avaliar a tradução antecipada das imagens SPU extraídas e consolidar lacunas para o boot. F005/F006.
+- [x] T020 — rastrear a entrada PPU e cruzar imports com os handlers do candidato. F004/F005. Fronteira estática limitada de 70 funções e 14 imports; tabela gerada e registros contextuais conferidos, sem presumir compatibilidade.
+- [x] T021 — avaliar a tradução antecipada das imagens SPU extraídas e consolidar lacunas para o boot. F005/F006. Pipeline rejeitou duas das 13 imagens; 11 fontes aceitas compilaram para objetos AMD64. Workloads ainda sem execução ou registro completo.
 - [x] T010 — especificar experimento de função real com entradas/saídas conhecidas. F005/F006. Função inteira de três instruções, soma/truncamento/retorno, com oráculo independente. Avaliação inicial de T009 permite esse ensaio delimitado.
 - [x] T015 — traduzir, compilar e executar a função real selecionada e registrar limites. F005/F006. Código nativo x64 executado, 1.039 casos e preservação do contexto PPU conferidos.
-- [ ] T011 — registrar decisão de continuidade e menor incremento seguinte. F006/F007. Decisão provisória registrada na validação; decisão final depende de T008–T010.
+- [x] T011 — registrar decisão de continuidade e menor incremento seguinte. F006/F007. D010 mantém continuidade condicionada à cobertura; próximo experimento é inicialização PPU delimitada, com parada explícita em lacunas e sem interpretação.
+- [ ] T022 — especificar e executar o primeiro percurso PPU de inicialização delimitada. F005/F006. Validar contexto/TOC/stack, registrar primeiro serviço ou destino sem suporte e impedir interpretação. Boot completo permanece pendente.
 
 Tarefas pendentes não são promessas de compatibilidade. Não começar novos recursos para contornar um bloqueio de viabilidade.
