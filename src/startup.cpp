@@ -7,6 +7,7 @@
 #include "process_context.hpp"
 #include "lightweight_mutex.hpp"
 #include "user_memory.hpp"
+#include "monotonic_time.hpp"
 #include "startup_layout.hpp"
 
 #include <windows.h>
@@ -181,6 +182,7 @@ void fnr4_trace_function(ppu_context* context) {
 void ps3_hle_call(unsigned int nid, ppu_context* context) {
     static const auto initialize_tls_nid = ps3_compute_nid("sys_initialize_tls");
     static const auto create_mutex_nid = ps3_compute_nid("sys_lwmutex_create");
+    static const auto system_time_nid = ps3_compute_nid("sys_time_get_system_time");
     const auto caller_toc = context->gpr[2];
     const auto caller_stack = context->gpr[1];
     try {
@@ -192,6 +194,9 @@ void ps3_hle_call(unsigned int nid, ppu_context* context) {
             const auto signed_result = static_cast<std::int32_t>(result);
             context->gpr[3] = static_cast<std::uint64_t>(static_cast<std::int64_t>(signed_result));
             std::fprintf(stderr, "[startup] sys_lwmutex_create result=0x%08X\n", result);
+        } else if (nid == system_time_nid) {
+            context->gpr[3] = fnr4::monotonic_microseconds();
+            std::fprintf(stderr, "[startup] sys_time_get_system_time completed\n");
         } else {
             std::fprintf(stderr, "[startup] unsupported import 0x%08X\n", nid);
             show_context(*context);
