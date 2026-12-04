@@ -1,12 +1,16 @@
 #include "process_context.hpp"
 #include "startup_layout.hpp"
+#include "lightweight_mutex.hpp"
+#include "ps3emu/error_codes.h"
 
 #include <algorithm>
+#include <array>
 #include <cstring>
 #include <functional>
 #include <iostream>
 #include <stdexcept>
 #include <string_view>
+#include <thread>
 
 namespace {
 
@@ -108,6 +112,50 @@ void check_tls(fnr4::GuestMemory& memory, const fnr4::ElfImage& image) {
     expect_rejection([&] { fnr4::initialize_process_tls(memory, no_template, context); });
 }
 
+void check_mutex_creation(fnr4::GuestMemory& memory) {
+    constexpr std::uint64_t mutex_address = 0x10010;
+    constexpr std::uint64_t attributes_address = 0x10028;
+    const auto attributes = memory.view(attributes_address, 16);
+    std::fill(attributes.begin(), attributes.end(), 0);
+    attributes[3] = 2;
+    attributes[7] = 0x20;
+    const auto prefix = memory.view(mutex_address - 8, 8);
+    const fnr4::FileBytes prefix_before(prefix.begin(), prefix.end());
+    fnr4::LightweightMutexRegistry mutexes(memory);
+    require(mutexes.create(mutex_address, attributes_address) == CELL_OK, "Host mutex creation failed");
+    const std::array<std::uint8_t, 24> expected = {
+        0, 0, 0, 0, 0, 0, 0, 0,  // owner and waiter
+        0, 0, 0, 0x22,            // protocol and recursion attributes
+        0, 0, 0, 0,               // recursion count
+        0, 0, 0, 1,               // opaque queue ID
+        0, 0, 0, 0,               // padding
+    };
+    const auto actual = memory.view(mutex_address, expected.size());
+    require(std::equal(actual.begin(), actual.end(), expected.begin()), "Incorrect mutex ABI bytes");
+    require(std::equal(prefix.begin(), prefix.end(), prefix_before.begin()), "Mutex creation overwrote adjacent bytes");
+    require(attributes[3] == 2 && attributes[7] == 0x20, "Mutex creation overwrote its attributes");
+    require(mutexes.create(mutex_address, attributes_address) == CELL_EBUSY, "Duplicate mutex was accepted");
+    require(mutexes.create(0, attributes_address) == CELL_EFAULT, "Null mutex pointer was accepted");
+    require(mutexes.create(mutex_address + 1, attributes_address) == CELL_EALIGN, "Misaligned mutex was accepted");
+    require(mutexes.create(0x10038, attributes_address) == CELL_EFAULT, "Out-of-range mutex was accepted");
+    attributes[7] = 0x99;
+    require(mutexes.create(mutex_address, attributes_address) == CELL_EINVAL, "Invalid recursion flags were accepted");
+    attributes[7] = 0x20;
+    attributes[3] = 3;
+    require(mutexes.create(mutex_address, attributes_address) == CELL_ENOSYS, "Priority inheritance was falsely accepted");
+    attributes[3] = 2;
+    require(std::equal(actual.begin(), actual.end(), expected.begin()), "Failed creation changed existing mutex bytes");
+
+    fnr4::LightweightMutexRegistry concurrent_registry(memory);
+    std::array<std::uint32_t, 2> results{};
+    std::jthread first([&] { results[0] = concurrent_registry.create(mutex_address, attributes_address); });
+    std::jthread second([&] { results[1] = concurrent_registry.create(mutex_address, attributes_address); });
+    first.join();
+    second.join();
+    std::sort(results.begin(), results.end());
+    require(results[0] == CELL_OK && results[1] == CELL_EBUSY, "Concurrent creation allocated duplicate mutexes");
+}
+
 }  // namespace
 
 int main() {
@@ -117,7 +165,8 @@ int main() {
         check_memory(memory, image);
         check_arguments(memory, image);
         check_tls(memory, image);
-        std::cout << "Process memory, arguments and TLS effects verified\n";
+        check_mutex_creation(memory);
+        std::cout << "Process memory, arguments, TLS and mutex creation verified\n";
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

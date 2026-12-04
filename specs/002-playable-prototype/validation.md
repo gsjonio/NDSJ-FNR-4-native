@@ -65,3 +65,11 @@ Os testes Python passaram com 25 casos, incluindo trace de outro ELF, retorno in
 O conjunto cresceu de dois para cinco intervalos a partir de três destinos observados. O trace atravessou um thunk com troca de TOC e duas rotinas adicionais, depois parou no import `sys_lwmutex_create`, identificado pelo banco NID auditado. Histórico de traces/resultados preservado em `local/startup-trace/history/`. O loop limitado foi encerrado nesse serviço, sem devolver sucesso fictício.
 
 Progresso permanece em 20%. Alcançar mais chamadas não fecha P05. A inspeção inicial do candidato encontrou dois modelos de lwmutex com diferenças de representação, timeout e semântica; selecionar e validar o comportamento necessário antes de integrar a criação/sincronização. O cabeçalho público de mutex do [PSL1GHT](https://github.com/ps3dev/PSL1GHT/blob/master/ppu/include/sys/mutex.h) foi consultado como referência adicional de atributos, sem incorporar código.
+
+## Criação de mutex alcançada no CRT
+
+Após `023b2c4`, `sys_lwmutex_create` passou a alocar um objeto `std::recursive_timed_mutex` no registro do host e inicializar a estrutura convidada com atributos e ID de fila em big-endian. Reutiliza layouts/constantes dos cabeçalhos MIT auditados. A [interface pública de lwmutex do PSL1GHT](https://github.com/ps3dev/PSL1GHT/blob/master/ppu/include/lv2/mutex.h) foi conferida como referência estrutural, sem integrar código desse projeto.
+
+O teste nativo confere os 24 bytes, memória adjacente, atributos preservados, erros para ponteiro/alinhamento/flags inválidos e criação duplicada. Duas threads host concorrentes criando o mesmo endereço produzem exatamente um sucesso e um erro de recurso ocupado. Herança de prioridade retorna serviço sem implementação. Não há evidência de lock/unlock, filas ou exclusão mútua do jogo; esses imports continuam parando até implementação própria.
+
+O trace real retornou sucesso da criação com recurso host associado e avançou ao syscall 352. A tabela auditada identifica essa chamada como `SYS_MEMORY_GET_USER_MEMORY_SIZE`, com ponteiro de saída na stack. A chamada permanece sem suporte. Os nove testes CTest e a validação real passaram após a mudança. P05 continua aberta e o progresso permanece em 20%.

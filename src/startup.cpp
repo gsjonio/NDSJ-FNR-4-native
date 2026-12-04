@@ -5,6 +5,7 @@
 #include "ps3emu/endian.h"
 #include "ps3emu/nid.h"
 #include "process_context.hpp"
+#include "lightweight_mutex.hpp"
 #include "startup_layout.hpp"
 
 #include <windows.h>
@@ -45,17 +46,20 @@ constexpr auto startup_timeout = std::chrono::seconds(15);
 
 fnr4::GuestMemory* active_memory = nullptr;
 const fnr4::ElfImage* active_image = nullptr;
+fnr4::LightweightMutexRegistry* active_mutexes = nullptr;
 
 class ActiveGuest {
 public:
-    ActiveGuest(fnr4::GuestMemory& memory, const fnr4::ElfImage& image) {
+    ActiveGuest(fnr4::GuestMemory& memory, const fnr4::ElfImage& image, fnr4::LightweightMutexRegistry& mutexes) {
         active_memory = &memory;
         active_image = &image;
+        active_mutexes = &mutexes;
         vm_base = memory.base();
     }
     ~ActiveGuest() {
         active_memory = nullptr;
         active_image = nullptr;
+        active_mutexes = nullptr;
         vm_base = nullptr;
     }
     ActiveGuest(const ActiveGuest&) = delete;
@@ -171,21 +175,30 @@ void fnr4_trace_function(ppu_context* context) {
 
 void ps3_hle_call(unsigned int nid, ppu_context* context) {
     static const auto initialize_tls_nid = ps3_compute_nid("sys_initialize_tls");
-    if (nid == initialize_tls_nid && active_memory && active_image) {
-        try {
+    static const auto create_mutex_nid = ps3_compute_nid("sys_lwmutex_create");
+    const auto caller_toc = context->gpr[2];
+    const auto caller_stack = context->gpr[1];
+    try {
+        if (nid == initialize_tls_nid && active_memory && active_image) {
             fnr4::initialize_process_tls(*active_memory, *active_image, *context);
-        } catch (const std::exception& error) {
-            std::fprintf(stderr, "[startup] TLS initialization rejected: %s\n", error.what());
+            std::fprintf(stderr, "[startup] sys_initialize_tls completed; template and zero-fill verified\n");
+        } else if (nid == create_mutex_nid && active_mutexes) {
+            const auto result = active_mutexes->create(context->gpr[3], context->gpr[4]);
+            const auto signed_result = static_cast<std::int32_t>(result);
+            context->gpr[3] = static_cast<std::uint64_t>(static_cast<std::int64_t>(signed_result));
+            std::fprintf(stderr, "[startup] sys_lwmutex_create result=0x%08X\n", result);
+        } else {
+            std::fprintf(stderr, "[startup] unsupported import 0x%08X\n", nid);
             show_context(*context);
-            stop_startup("invalid TLS initialization");
+            stop_startup("unsupported firmware import");
         }
-        vm_write64(context->gpr[1] + fnr4::startup_layout::caller_toc_offset, context->gpr[2]);
-        std::fprintf(stderr, "[startup] sys_initialize_tls completed; template and zero-fill verified\n");
-        return;
+    } catch (const std::exception& error) {
+        std::fprintf(stderr, "[startup] import failed: %s\n", error.what());
+        show_context(*context);
+        stop_startup("firmware import implementation failed");
     }
-    std::fprintf(stderr, "[startup] unsupported import 0x%08X\n", nid);
-    show_context(*context);
-    stop_startup("unsupported firmware import");
+    context->gpr[2] = caller_toc;
+    vm_write64(caller_stack + fnr4::startup_layout::caller_toc_offset, caller_toc);
 }
 
 void ps3_indirect_call(ppu_context* context) { dispatch(context, static_cast<std::uint32_t>(context->ctr)); }
@@ -204,7 +217,8 @@ void trace_startup(const ElfImage& image) {
         throw std::runtime_error("ELF differs from the image used for native code generation");
     }
     GuestMemory memory(image);
-    ActiveGuest binding(memory, image);
+    LightweightMutexRegistry mutexes(memory);
+    ActiveGuest binding(memory, image, mutexes);
     auto context = prepare_process_context(memory, image);
     std::fprintf(stderr, "[startup] image bytes/BSS and process arguments initialized\n");
     std::jthread watchdog([](std::stop_token stop_token) {
