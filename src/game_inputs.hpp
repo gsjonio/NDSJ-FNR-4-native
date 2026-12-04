@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -29,6 +30,7 @@ struct ElfImage {
     std::uint32_t entry_descriptor;
     std::uint32_t entry_code;
     std::uint32_t entry_toc;
+    std::optional<LoadSegment> tls;
 };
 
 struct GameInputs {

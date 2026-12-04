@@ -143,12 +143,38 @@ void check_metadata() {
     expect_rejection([&] { fnr4::inspect_metadata(invalid_keys); }, "overlapping metadata tables");
 }
 
+void check_tls() {
+    auto valid = make_elf();
+    write_integer(valid, 56, 2, 2, true);
+    constexpr std::size_t tls_record = 120;
+    write_integer(valid, tls_record, 7, 4, true);
+    write_integer(valid, tls_record + 8, 0x180, 8, true);
+    write_integer(valid, tls_record + 16, 0x1080, 8, true);
+    write_integer(valid, tls_record + 32, 8, 8, true);
+    write_integer(valid, tls_record + 40, 0x201, 8, true);
+    const auto image = fnr4::inspect_executable(valid);
+    require(image.tls.has_value(), "TLS template was not identified");
+    require(image.tls->file_size == 8, "Incorrect TLS initialized size");
+    require(image.tls->memory_size == 0x201, "Incorrect TLS zero-fill extent");
+    auto duplicate = valid;
+    std::copy_n(valid.begin() + tls_record, 56, duplicate.begin() + tls_record + 56);
+    write_integer(duplicate, 56, 3, 2, true);
+    expect_rejection([&] { fnr4::inspect_executable(duplicate); }, "duplicate TLS template");
+    auto wrong_mapping = valid;
+    write_integer(wrong_mapping, tls_record + 8, 0x188, 8, true);
+    expect_rejection([&] { fnr4::inspect_executable(wrong_mapping); }, "TLS file mapping mismatch");
+    auto too_small = valid;
+    write_integer(too_small, tls_record + 40, 4, 8, true);
+    expect_rejection([&] { fnr4::inspect_executable(too_small); }, "TLS file size exceeds memory");
+}
+
 }  // namespace
 
 int main() {
     try {
         check_elf();
         check_metadata();
+        check_tls();
         std::cout << "Native game input checks passed\n";
         return 0;
     } catch (const std::exception& error) {

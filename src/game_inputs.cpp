@@ -18,6 +18,7 @@ constexpr std::uint16_t sfo_text_format = 0x0204;
 constexpr std::uint16_t powerpc64_machine = 21;
 constexpr std::uint16_t executable_type = 2;
 constexpr std::uint32_t load_segment_type = 1;
+constexpr std::uint32_t tls_segment_type = 7;
 constexpr std::uint32_t executable_segment_flag = 1;
 constexpr std::uint64_t guest_address_space_size = std::uint64_t{1} << 32;
 constexpr std::size_t entry_descriptor_size = 8;
@@ -268,9 +269,11 @@ ElfImage inspect_executable(FileBytes bytes) {
     const auto table_size = std::uint64_t{record_size} * record_count;
     require_range(table_offset, table_size, bytes.size());
     std::vector<LoadSegment> segments;
+    std::optional<LoadSegment> tls;
     for (std::uint16_t index = 0; index < record_count; ++index) {
         const auto record_offset = static_cast<std::size_t>(table_offset + index * record_size);
-        if (reader.u32(record_offset) != load_segment_type) {
+        const auto segment_type = reader.u32(record_offset);
+        if (segment_type != load_segment_type && segment_type != tls_segment_type) {
             continue;
         }
         LoadSegment segment{
@@ -284,6 +287,13 @@ ElfImage inspect_executable(FileBytes bytes) {
         require_range(segment.address, segment.memory_size, guest_address_space_size);
         if (segment.file_size > segment.memory_size) {
             throw std::runtime_error("ELF load segment file size exceeds memory size");
+        }
+        if (segment_type == tls_segment_type) {
+            if (tls) {
+                throw std::runtime_error("ELF contains multiple TLS templates");
+            }
+            tls = segment;
+            continue;
         }
         if (segment.memory_size == 0) {
             continue;
@@ -300,8 +310,14 @@ ElfImage inspect_executable(FileBytes bytes) {
     if (segments.empty()) {
         throw std::runtime_error("ELF contains no load segments");
     }
-    ElfImage image{std::move(bytes), std::move(segments), static_cast<std::uint32_t>(entry), 0, 0};
+    ElfImage image{std::move(bytes), std::move(segments), static_cast<std::uint32_t>(entry), 0, 0, tls};
     inspect_entry(image);
+    if (tls && tls->file_size != 0) {
+        const auto template_offset = file_offset_for(image, tls->address, static_cast<std::size_t>(tls->file_size));
+        if (template_offset != tls->file_offset) {
+            throw std::runtime_error("TLS template differs from the initialized load image");
+        }
+    }
     return image;
 }
 
