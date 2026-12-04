@@ -18,6 +18,8 @@ A execução inicial é delimitada e instrumentada. Conferir carregamento PT_LOA
 
 Qualquer entrada em interpretação, inclusive microinterpretador SPU, é erro fatal no ensaio real. Código sem cobertura antecipada exige tradução ou implementação nativa equivalente verificada. Registros de handlers não comprovam ABI nem semântica.
 
+O primeiro subconjunto gerado contém a entrada do ELF e a primeira função diretamente chamada por ela, descobertas automaticamente pelas ferramentas auditadas. Imports têm destinos explícitos. `--trace-startup` executa somente esse conjunto antecipado, com mapa de funções, segmentos e stack verificados; primeiro import, syscall ou destino ainda não implementado encerra com erro e contexto. O build de diagnóstico possui limite de execução de 15 segundos. Endereços, receitas e fontes emitidas ficam locais. A tradução deve converter instruções não suportadas em parada explícita, nunca ignorá-las silenciosamente.
+
 ## Apresentação, entrada e áudio
 
 Um backend D3D12 no Windows, aproveitando o candidato. Validar comandos RSX, shaders, formatos, texturas, render targets e sincronização usados. XInput para um controle e WASAPI para saída. Conferir codecs reais antes de integrar bibliotecas adicionais; fixar versão e licença antes do uso. Tratar desconexão/reconexão do controle.
