@@ -31,4 +31,4 @@ Usar o PC atual como referência inicial, Ryzen 7 9800X3D e RTX 5070. Determinar
 
 ## Próxima entrega
 
-P05/P06, ampliar o conjunto antecipado a partir do destino observado após TLS e implementar serviços necessários com efeitos verificados. O prefixo inicial já executa com argumentos e TLS preparados. Boot, menu e luta permanecem pendentes.
+P05/P06, implementar aquisição/liberação de lwmutex com efeitos e erros verificados, depois continuar pelos serviços e destinos observados. O prefixo já atravessa argumentos/TLS, criação de mutexes, consulta de memória, relógio e um par atômico. A parada atual é `sys_lwmutex_lock`. Boot completo, menu e luta permanecem pendentes; o progresso continua em 20%.

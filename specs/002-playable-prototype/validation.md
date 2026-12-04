@@ -1,5 +1,9 @@
 # Evidências do protótipo
 
+## Estado atual — 04/12/2026
+
+20%, P01–P04 concluídas. Os dois presets passaram nos doze testes CTest e na validação dos dados reais; 25 testes Python e `poetry check --lock` passaram. A venv permanece no cache externo e `.venv` não existe no checkout. O prefixo real chegou a 21 intervalos antecipadamente compilados, com TLS, criação de mutexes, consulta de memória, relógio e reserva atômica. `diagnostic` e `release` pararam explicitamente em `sys_lwmutex_lock`, saída 2. Nenhum boot completo, menu, frame, áudio ou luta validado. As seções seguintes preservam a evolução cronológica e seus limites.
+
 ## Estado inicial
 
 Em 03/12/2026, o usuário aprovou implementar o plano completo, com uma luta, dois boxeadores, uma arena e controle Xbox/XInput.
@@ -95,3 +99,5 @@ A expansão chegou a vinte intervalos; no último, o vínculo falhou por ausênc
 Doze testes CTest passaram em `diagnostic` e `release`. O novo teste executa as quatro instruções sintéticas geradas pelo mesmo tradutor usado no trecho real, conferindo endianness, índice/base, CR0/SO e consumo da reserva. Confere escrita do mesmo valor, ABA, escrita atravessando fronteira da linha, linha independente, substituição de reserva, alinhamento e ranges inválidos. Duas threads host incrementam o mesmo contador duas mil vezes sem perder atualização, com conflito inicial forçado por barreira.
 
 O trace real agora atravessa o par atômico e segue até outra rotina ainda não compilada, encerrando com código 2. A abordagem serializada prioriza correção no diagnóstico; ainda não foi medida como solução de desempenho. SPU/DMA e threads convidados permanecem ausentes e deverão participar da coerência antes da execução. Progresso continua em 20%, P05/P06 abertas.
+
+A ampliação seguinte chegou a 21 intervalos e criou outro mutex antes de parar no import identificado como `sys_lwmutex_lock` pelo inventário auditado. O build e os doze testes CTest passaram. Aquisição/liberação, recursão, timeout e destruição precisam de implementação própria; a criação existente não os substitui. Essa é a próxima dependência real, sem aumento no percentual.

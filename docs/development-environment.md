@@ -1,4 +1,4 @@
-# Ambiente Python do projeto
+# Ambiente de desenvolvimento
 
 O ambiente dedicado é gerenciado por Poetry no cache externo ao checkout. A versão validada nesta máquina é CPython 3.13.17 x64, pacote `python` do NuGet publicado pela Python Software Foundation. Esse canal é documentado para ferramentas de build do Windows. [Documentação do Python](https://docs.python.org/3/using/windows.html#the-nuget-org-packages).
 
@@ -56,6 +56,54 @@ if ($LASTEXITCODE -ne 0) { throw 'PPU conformance test failed' }
 O teste depende do checkout do candidato na revisão fixada pela [auditoria](ps3recomp-audit.md) e do compilador descrito nela.
 
 O ambiente restrito do agente exige permissão para acessar os metadados e o executável da venv no cache externo. A migração e os testes foram executados com essa permissão. O histórico das configurações anteriores e os resultados ficam na [validação](../specs/001-feasibility/validation.md).
+
+## Compilar e executar o prefixo nativo
+
+O incremento ativo é [002 — protótipo jogável](../specs/002-playable-prototype/spec.md). O host disponível executa um prefixo real instrumentado, com parada explícita em lacunas. Ainda não abre menu ou luta. Python/Poetry automatiza preparação, geração, build e coleta de evidências; o executável usa C/C++ compilado para x64.
+
+Prepare o candidato em checkout novo sob `local/`, na revisão auditada. A automação rejeita revisão diferente e alterações nas fontes utilizadas.
+
+```powershell
+git clone https://github.com/sp00nznet/ps3recomp.git local/ps3recomp
+git -C local/ps3recomp checkout --detach e85647a33ce5f9391788f0e3f52ab395a7fe6a89
+```
+
+Com ISO e ELF descriptografado já disponíveis, prepare a cópia local. O script recebe o ELF previamente obtido da própria cópia. Ajuste os caminhos.
+
+```powershell
+poetry run python tools/prepare_game.py 'C:/Games/FNR4/disc.iso' --elf 'C:/Games/FNR4/EBOOT.elf' --seven-zip 'C:/Tools/7-Zip/7z.exe'
+```
+
+O destino padrão é `local/game-blus30285/`, com `PS3_GAME/` e `manifest.json`. Confere BLUS30285/01.00, cabeçalho ELF correspondente ao SELF e hashes. Repetir o comando valida cada arquivo preparado; alterações, arquivos ausentes/adicionais ou origens diferentes são rejeitados. O cruzamento estrutural não substitui validação criptográfica completa da descriptografia.
+
+Instale LLVM 22.1.8 e Visual Studio Build Tools x64 com Windows SDK. O compilador padrão é `local/toolchains/llvm-22.1.8/bin/clang-cl.exe`; `--compiler` aceita outro caminho da mesma versão. O build inicializa o ambiente MSVC e recebe CMake/Ninja explicitamente.
+
+```powershell
+$visualStudioCMakeDirectory = 'C:/Program Files (x86)/Microsoft Visual Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake'
+poetry run python tools/build_port.py --cmake "$visualStudioCMakeDirectory/CMake/bin/cmake.exe" --ninja "$visualStudioCMakeDirectory/Ninja/ninja.exe"
+if ($LASTEXITCODE -ne 0) { throw 'Native host build failed' }
+```
+
+O preset padrão `diagnostic` usa RelWithDebInfo; `--configuration release` usa Release. Ambos geram antecipadamente o trecho PPU, compilam, exigem doze testes CTest via JUnit, conferem PE x64 e executam `--validate-only` nos dados reais. As fontes originais usam `/W4 /WX`; avisos de helpers gerados ficam no log. CMake copia o aviso MIT do candidato para o diretório do build.
+
+O executável também pode ser iniciado diretamente, sem Python:
+
+```powershell
+& ./local/build/diagnostic/fnr4.exe --game-dir local/game-blus30285/PS3_GAME --elf local/game-blus30285/PS3_GAME/USRDIR/EBOOT.elf --validate-only
+poetry run python tools/trace_startup.py
+```
+
+`--validate-only` não executa código do jogo. O script de trace inicia `--trace-startup` e preserva comando, identidade ELF/executável e log em `local/startup-trace/<preset>/`. Código 2 significa parada controlada em dependência ausente; **não significa boot aprovado**. O watchdog interno limita o diagnóstico a 15 segundos e o subprocesso externo a 20 segundos. `--configuration release` seleciona o outro binário. Iniciar sem modo diagnóstico ainda retorna erro de recurso indisponível.
+
+Quando o resultado identifica `uncompiled target`, preserve o trace anterior e amplie a geração antes do próximo build:
+
+```powershell
+poetry run python tools/build_port.py --extend-from-trace local/startup-trace/diagnostic/result.json --cmake "$visualStudioCMakeDirectory/CMake/bin/cmake.exe" --ninja "$visualStudioCMakeDirectory/Ninja/ninja.exe"
+```
+
+Somente traces com saída 2, motivo correto, mesmo ELF e destino executável ainda não traduzido são aceitos. O manifesto conserva destinos em builds posteriores. Imports/syscalls/instruções ausentes exigem implementação e testes próprios. Limites de 128 intervalos e 64 KiB por intervalo impedem ampliar silenciosamente toda a imagem; não há tradução durante execução.
+
+Artefatos privados: `local/generated/startup/` contém tradução/manifesto e `local/build/<preset>/` contém binários, logs, JUnit e `result.json`. Novos checkouts começam com o conjunto mínimo; o histórico de destinos permanece privado. O alvo atual usa helpers/interfaces auditados, sem vincular biblioteca completa, codecs ou interpretadores SPU. O build experimental da biblioteca abaixo é um ensaio separado.
 
 ## Compilar e verificar o runtime candidato
 

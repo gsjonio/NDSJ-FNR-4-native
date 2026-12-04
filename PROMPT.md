@@ -73,4 +73,4 @@ Uma janela vazia, triângulo sintético, menu desenhado à mão ou stub que reto
 
 O MVP exige ao menos três lutas completas reproduzíveis, com versão da cópia, hardware, dependências, falhas conhecidas e comportamento de input/áudio documentados. Não conclua que o restante do jogo funciona.
 
-Comece pela primeira tarefa desbloqueada em `specs/001-feasibility/tasks.md`. Entregue trabalho concreto e evidências; não apresente scaffold como port pronto.
+Continue pelo incremento ativo em `specs/002-playable-prototype/`, lendo `tasks.md` e as evidências mais recentes em `validation.md`. O incremento 001 preserva a viabilidade histórica. Entregue trabalho concreto e evidências; não apresente scaffold ou prefixo de inicialização como port pronto.

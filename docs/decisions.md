@@ -80,3 +80,11 @@ O runtime candidato compilou e passou por 11 testes nativos sintéticos. Onze im
 Manter o candidato em avaliação. O próximo passo é especificar um harness C/C++ que execute somente o percurso PPU inicial traduzido, com memória e ABI conferidos, trace, timeout e parada explícita no primeiro limite sem suporte. Conferir registros e comportamento dos serviços realmente alcançados. Não mascarar a ausência de handler devolvendo sucesso nem usar interpretação para ultrapassar lacunas.
 
 A integração final exige resolver os percursos SPU necessários ao MVP e demonstrar execução nativa. Renderização, áudio e desempenho do jogo permanecem sem validação. Essa decisão autoriza a investigação delimitada e mantém T009 aberta.
+
+## D011 — host delimitado com serviços e coerência verificáveis
+
+Em 04/12/2026, implementar o host original em C++20 com CMake/Ninja, compilando somente os helpers/interfaces auditados necessários e os intervalos PPU gerados localmente. A biblioteca completa do candidato permanece fora do vínculo porque contém caminhos de interpretação SPU e serviços com comportamentos divergentes ou sucesso sem efeitos. A revisão externa continua fixa e sem alterações nas fontes adotadas.
+
+Ampliar o conjunto antes do build a partir de destinos realmente observados, exigindo identidade ELF e parada controlada. Cada serviço deve fornecer efeitos concretos e erros verificáveis. A memória de usuário usa inicialmente 213 MiB como política explícita de compatibilidade do candidato, com páginas host reais e contabilização; não é uma medição do orçamento original deste jogo.
+
+Serializar acessos PPU para assegurar reserva, invalidação por escrita e ausência de perdas nos testes concorrentes. Essa escolha simplifica o diagnóstico inicial e tem custo potencial de desempenho ainda não medido. SPU/DMA e threads convidados só poderão executar após integração à coerência. Antes de otimizar, medir o percurso funcional e preservar testes de reserva/ABA, endianness e contexto. Evidências no [incremento ativo](../specs/002-playable-prototype/validation.md).

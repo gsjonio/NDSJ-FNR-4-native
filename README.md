@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="specs/001-feasibility/validation.md">Resultados verificados</a>
+  <a href="specs/002-playable-prototype/validation.md">Resultados verificados</a>
   ·
   <a href="docs/roadmap.md">Roadmap</a>
   ·
@@ -16,7 +16,7 @@
 </p>
 
 > [!IMPORTANT]
-> **Fase atual — pesquisa e desenvolvimento.** Uma função real do jogo foi traduzida, compilada e executada isoladamente no Windows x64. Inicialização do jogo, menu e luta permanecem pendentes.
+> **Progresso verificado: 20%, quatro de vinte critérios concluídos.** O executável x64 já executa um prefixo real da inicialização com argumentos, TLS e serviços nativos. Boot completo, menu e luta permanecem pendentes.
 
 <details>
   <summary>Índice</summary>
@@ -49,7 +49,7 @@ O desenvolvimento prioriza fidelidade de simulação, imagem, áudio e entrada. 
 
 ## Estado atual
 
-Última atualização das evidências em **03/12/2026**.
+Última atualização das evidências em **04/12/2026**. O percentual acompanha critérios de aceite, sem estimar tempo restante.
 
 | Etapa | Resultado observado |
 | --- | --- |
@@ -60,9 +60,12 @@ O desenvolvimento prioriza fidelidade de simulação, imagem, áudio e entrada. 
 | Primeira função real | Três instruções traduzidas e executadas em x64, com 1.039 casos aprovados |
 | Runtime candidato | Biblioteca C/C++ compilada com LLVM 22.1.8 e 11 testes nativos sintéticos aprovados |
 | Tradução SPU | 11 imagens compiladas para objetos x64; duas imagens com lacunas no pipeline |
-| Inicialização, menu e luta | Pendentes de implementação e validação |
+| Pipeline integrado | Dados locais preparados com manifesto; builds CMake `diagnostic` e `release` validados |
+| Prefixo real da inicialização | PPU antecipadamente compilada, loader/BSS, stack, argumentos, TLS, criação de mutexes, consulta de memória e relógio monotônico |
+| Verificação do host | Doze testes CTest; 25 testes Python das automações |
+| Boot completo, menu e luta | Pendentes de implementação e validação |
 
-A função real foi testada isoladamente com um oráculo de semântica das instruções e verificação do contexto PPU. Seu propósito dentro do jogo ainda está em investigação. Os resultados e os limites de cada ensaio estão no registro de validação. [Consultar evidências](specs/001-feasibility/validation.md).
+A função isolada foi testada com um oráculo de semântica e verificação do contexto PPU. O host atual avança por código original recompilado, incluindo reservas atômicas, e para explicitamente em lacunas. O próximo serviço alcançado é `sys_lwmutex_lock`, ainda sem suporte. Testes sintéticos de memória, concorrência e relógio complementam o trace real; esses resultados não comprovam uma luta funcional. [Evidências atuais](specs/002-playable-prototype/validation.md) · [Ensaios de viabilidade](specs/001-feasibility/validation.md).
 
 <a id="abordagem-tecnica"></a>
 
@@ -87,11 +90,13 @@ O candidato avaliado é ps3recomp, na revisão fixa registrada na auditoria. Sua
 | Poetry | Gerenciamento da venv dedicada no cache externo ao checkout |
 | 7-Zip | Leitura da ISO pela ferramenta de inventário |
 | Cópia local do jogo | Inventário e experimentos com código real |
-| MSVC x64 e candidato na revisão auditada | Compilação do ensaio da função PPU |
+| Visual Studio Build Tools x64 e Windows SDK | Bibliotecas e ferramentas de build Windows |
+| LLVM 22.1.8, CMake e Ninja | Compilação C/C++ do host |
+| ELF descriptografado e candidato na revisão auditada | Geração antecipada do trecho real |
 
 O ambiente verificado usa **CPython 3.13.17 x64**, **Poetry 2.2.1**, **7-Zip 26.01** e **MSVC 19.50.35723**. Os requisitos de CPU, GPU e memória para jogar serão definidos após execução e medição do fluxo completo.
 
-O ensaio do runtime requer também **LLVM 22.1.8**, CMake, Ninja e Windows SDK. O comando reproduzível e as opções desse build estão no [guia de ambiente](docs/development-environment.md#compilar-e-verificar-o-runtime-candidato).
+O [guia de ambiente](docs/development-environment.md#compilar-e-executar-o-prefixo-nativo) documenta o pipeline atual. O build experimental da biblioteca completa do candidato é um ensaio separado e não é vinculado ao host atual.
 
 ### Preparar o checkout
 
@@ -137,6 +142,19 @@ poetry run python tools/verify_ppu_leaf.py
 
 O script gera o driver, compila um executável x64 e compara as saídas com o oráculo. O código traduzido, o executável e os resultados ficam em `local/analysis-blus30285/leaf/`. A preparação e os limites desse experimento estão descritos na validação. [Procedimento do ensaio](specs/001-feasibility/validation.md#primeira-função-real-executada-em-x64).
 
+### Compilar o host e verificar a inicialização
+
+Prepare os dados da cópia BLUS30285 e informe o ELF descriptografado. Ajuste os caminhos do 7-Zip e Visual Studio à instalação local.
+
+```powershell
+poetry run python tools/prepare_game.py 'C:/Games/FNR4/disc.iso' --elf 'C:/Games/FNR4/EBOOT.elf' --seven-zip 'C:/Tools/7-Zip/7z.exe'
+$visualStudioCMakeDirectory = 'C:/Program Files (x86)/Microsoft Visual Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake'
+poetry run python tools/build_port.py --cmake "$visualStudioCMakeDirectory/CMake/bin/cmake.exe" --ninja "$visualStudioCMakeDirectory/Ninja/ninja.exe"
+poetry run python tools/trace_startup.py
+```
+
+O build gera código local, compila o host, exige os testes CTest e valida os dados reais. O trace executa somente o trecho disponível, com timeout e parada nas dependências ausentes. Código de saída **2** indica parada de diagnóstico, não boot concluído. Logs e resultados ficam em `local/build/diagnostic/` e `local/startup-trace/diagnostic/`. O [guia de ambiente](docs/development-environment.md#compilar-e-executar-o-prefixo-nativo) explica os modos, Release e ampliação controlada.
+
 ### Manter os dados do jogo locais
 
 Use os arquivos da sua própria cópia e mantenha ISO, ELF, firmware, chaves, assets, dumps e código traduzido em pastas locais ignoradas pelo Git. A pasta `local/` está preparada para esse trabalho. Revise o conteúdo staged antes de qualquer publicação.
@@ -145,13 +163,14 @@ Use os arquivos da sua própria cópia e mantenha ISO, ELF, firmware, chaves, as
 
 - [x] Identificar a mídia e preparar o ambiente de desenvolvimento.
 - [x] Executar testes sintéticos e uma função real isolada em Windows x64.
+- [x] Preparar dados, integrar o build e validar o contexto do prefixo PPU real.
 - [ ] Avaliar a cobertura dos serviços importados e dos percursos PPU/SPU necessários.
-- [ ] Alcançar a inicialização real instrumentada.
+- [ ] Completar o boot instrumentado até os subsistemas gráficos/SPU.
 - [ ] Renderizar e operar os menus originais com um controle.
 - [ ] Completar uma luta de exibição com imagem, áudio e entrada corretos.
 - [ ] Repetir três lutas completas e registrar estabilidade e desempenho.
 
-Cada marco tem critérios de aceite e evidências próprios. O próximo trabalho de viabilidade inclui 30 NIDs ainda sem nome no banco do candidato e a cobertura estática dos programas SPU. [Roadmap detalhado](docs/roadmap.md).
+Cada marco tem critérios de aceite e evidências próprios. O trabalho atual amplia os serviços realmente alcançados no boot; continuam abertas duas rejeições do pipeline SPU e a integração gráfica/áudio/entrada. [Roadmap detalhado](docs/roadmap.md).
 
 <a id="documentacao"></a>
 
@@ -160,9 +179,9 @@ Cada marco tem critérios de aceite e evidências próprios. O próximo trabalho
 | Documento | Conteúdo |
 | --- | --- |
 | [Ambiente de desenvolvimento](docs/development-environment.md) | CPython, Poetry e comandos reproduzíveis |
-| [Especificação ativa](specs/001-feasibility/spec.md) | Requisitos e critérios de aceite |
-| [Tarefas](specs/001-feasibility/tasks.md) | Trabalho concluído e pendências |
-| [Validação](specs/001-feasibility/validation.md) | Resultados, comandos e limitações |
+| [Especificação ativa](specs/002-playable-prototype/spec.md) | Protótipo e critérios de aceite |
+| [Tarefas](specs/002-playable-prototype/tasks.md) | Vinte critérios com progresso verificável |
+| [Validação](specs/002-playable-prototype/validation.md) | Resultados, comandos e limitações atuais |
 | [Arquitetura](docs/architecture.md) | Responsabilidades e fronteiras técnicas |
 | [Decisões](docs/decisions.md) | Escolhas arquiteturais e seus motivos |
 | [Pesquisa](docs/research.md) | Referências técnicas consultadas |

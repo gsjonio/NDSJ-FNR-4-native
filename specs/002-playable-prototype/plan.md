@@ -10,7 +10,7 @@ Criar build integrado C/C++ e presets. Primeiro executar somente validação; de
 
 ## Ordem e resolução de bloqueios
 
-Executar P03 antes da entrada real PPU. Traduzir inicialmente a fronteira necessária, compilar em unidades limitadas e ampliar a partir de chamadas observadas/demonstradas. Conferir PT_LOAD/BSS, OPD/TOC, stack, TLS, ABI e memória antes de entrar no código. Implementar serviços necessários, começando pelo diagnóstico de `sys_prx_register_library`. Usar trace, timeout e falha explícita em lacunas.
+Executar P03 antes da entrada real PPU. Traduzir inicialmente a fronteira necessária, compilar em unidades limitadas e ampliar a partir de chamadas observadas/demonstradas. Conferir PT_LOAD/BSS, OPD/TOC, stack, TLS, ABI e memória antes de entrar no código. Implementar serviços na ordem efetivamente observada no trace; `sys_prx_register_library` permanece uma lacuna estática a investigar quando alcançada. Usar trace, timeout e falha explícita em lacunas.
 
 Impedir execução dos intérpretes e microinterpretador antes de qualquer execução real dependente deles. Quando necessário, preparar cópia de build da revisão fixa com patches revisados; conservar checkout de referência. Validar parada no caminho proibido e execução do caminho antecipado.
 

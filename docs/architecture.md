@@ -1,6 +1,6 @@
-# Desenho técnico inicial
+# Arquitetura do port
 
-Status: hipótese de arquitetura, anterior à análise da cópia. Alvo inicial: Windows x64.
+Estado em 04/12/2026: pipeline e prefixo PPU nativo implementados. Boot completo, SPU integrado, apresentação, áudio, entrada e luta pendentes. Alvo inicial: Windows x64, BLUS30285/01.00.
 
 ## Caminho mínimo
 
@@ -10,7 +10,22 @@ Status: hipótese de arquitetura, anterior à análise da cópia. Alvo inicial: 
 4. Um único executável integra runtime e serviços necessários, usando os assets locais.
 5. Menus e lógica vêm do jogo original. A interface adicional limita-se à configuração mínima de caminho e mensagens de erro.
 
-Não há pipeline implementado ainda. Não há comando de build do jogo disponível nesta versão.
+O pipeline atual possui `prepare_game.py` (dados/manifesto), `generate_startup.py` (tradução delimitada) e `build_port.py` (CMake/Ninja, testes e validação real). Os modos de `fnr4.exe` são `--validate-only` e `--trace-startup`; ainda não há execução jogável. Fontes geradas e resultados ficam em `local/`. [Comandos do host](development-environment.md#compilar-e-executar-o-prefixo-nativo).
+
+## Componentes implementados
+
+| Componente | Responsabilidade e limite |
+| --- | --- |
+| `game_inputs` | Parsing SFO/ELF, segmentos, entrada e TLS; entradas reais e malformações sintéticas verificadas |
+| `guest_memory` | Reserva do espaço, carga, BSS, TLS/stack e regiões dinâmicas; não garante vida de spans durante liberação concorrente |
+| `process_context` | Argumentos big-endian, stack/TOC e TLS; ABI verificada somente no percurso inicial |
+| `lightweight_mutex` | Registro host e criação big-endian; lock/unlock/destroy ainda sem handlers |
+| `user_memory` | Páginas host reais, lacunas reutilizáveis e decommit; consulta alcançada no prefixo, alocação/liberação testadas sinteticamente |
+| `ppu_memory` | Acessos serializados e reservas por contexto, com invalidação por escrita na linha; SPU/DMA/threads convidados ainda ausentes |
+| `monotonic_time` | Microsegundos reais de relógio comum; pacing da simulação/frame/áudio ainda sem validação |
+| `startup` | Identidade ELF, ponte de serviços e dispatch de funções já compiladas; falha explícita nas lacunas |
+
+O orçamento inicial de memória é uma política de compatibilidade do candidato, sem afirmar medição equivalente neste jogo no console. A coerência serializada favorece correção do diagnóstico; otimizações exigem medição e preservação dos testes. Imports/syscalls invalidam reservas antes de seus efeitos diretos.
 
 ## Fronteiras
 
@@ -29,9 +44,9 @@ Essas linhas são problemas a verificar, não provas de que todos esses recursos
 ## Escolhas provisórias
 
 - C/C++ como padrão dos componentes do port, conforme o runtime avaliado. Python para automações necessárias de desenvolvimento, executadas com Poetry em ambiente externo ao checkout. Fundamentação nas decisões D007 e D009.
-- CMake/Ninja se confirmados no candidato; não criar camada própria de build.
-- Avaliar ps3recomp antes de desenvolver componentes equivalentes.
-- Um único backend gráfico escolhido por evidência no Windows. Não implementar Vulkan e D3D12 simultaneamente.
+- CMake/Ninja, C17/C++20 e clang-cl 22.1.8 integrados ao host.
+- Reutilizar componentes verificados do ps3recomp na revisão auditada. A biblioteca completa experimental contém interpretação SPU e não é vinculada ao host atual.
+- D3D12, WASAPI e XInput definidos no incremento ativo, ainda pendentes de integração/validação.
 - Nenhuma decisão de dependência até registrar revisão, licença e teste reproduzível.
 
 ## Critério de execução nativa
