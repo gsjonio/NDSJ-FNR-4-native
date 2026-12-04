@@ -6,6 +6,7 @@
 #include "ps3emu/nid.h"
 #include "process_context.hpp"
 #include "lightweight_mutex.hpp"
+#include "user_memory.hpp"
 #include "startup_layout.hpp"
 
 #include <windows.h>
@@ -47,19 +48,23 @@ constexpr auto startup_timeout = std::chrono::seconds(15);
 fnr4::GuestMemory* active_memory = nullptr;
 const fnr4::ElfImage* active_image = nullptr;
 fnr4::LightweightMutexRegistry* active_mutexes = nullptr;
+fnr4::UserMemory* active_user_memory = nullptr;
 
 class ActiveGuest {
 public:
-    ActiveGuest(fnr4::GuestMemory& memory, const fnr4::ElfImage& image, fnr4::LightweightMutexRegistry& mutexes) {
+    ActiveGuest(fnr4::GuestMemory& memory, const fnr4::ElfImage& image,
+                fnr4::LightweightMutexRegistry& mutexes, fnr4::UserMemory& user_memory) {
         active_memory = &memory;
         active_image = &image;
         active_mutexes = &mutexes;
+        active_user_memory = &user_memory;
         vm_base = memory.base();
     }
     ~ActiveGuest() {
         active_memory = nullptr;
         active_image = nullptr;
         active_mutexes = nullptr;
+        active_user_memory = nullptr;
         vm_base = nullptr;
     }
     ActiveGuest(const ActiveGuest&) = delete;
@@ -204,9 +209,28 @@ void ps3_hle_call(unsigned int nid, ppu_context* context) {
 void ps3_indirect_call(ppu_context* context) { dispatch(context, static_cast<std::uint32_t>(context->ctr)); }
 void ps3_indirect_call_to(ppu_context* context, std::uint32_t target) { dispatch(context, target); }
 void lv2_syscall(ppu_context* context) {
-    std::fprintf(stderr, "[startup] unsupported syscall %llu\n", context->gpr[11]);
-    show_context(*context);
-    stop_startup("unsupported syscall");
+    const auto syscall = context->gpr[11];
+    std::uint32_t result;
+    try {
+        if (syscall == fnr4::user_memory_layout::allocate_syscall && active_user_memory) {
+            result = active_user_memory->allocate(context->gpr[3], context->gpr[4], context->gpr[5]);
+        } else if (syscall == fnr4::user_memory_layout::free_syscall && active_user_memory) {
+            result = active_user_memory->release(context->gpr[3]);
+        } else if (syscall == fnr4::user_memory_layout::query_syscall && active_user_memory) {
+            result = active_user_memory->query(context->gpr[3]);
+        } else {
+            std::fprintf(stderr, "[startup] unsupported syscall %llu\n", syscall);
+            show_context(*context);
+            stop_startup("unsupported syscall");
+        }
+    } catch (const std::exception& error) {
+        std::fprintf(stderr, "[startup] syscall failed: %s\n", error.what());
+        show_context(*context);
+        stop_startup("syscall implementation failed");
+    }
+    const auto signed_result = static_cast<std::int32_t>(result);
+    context->gpr[3] = static_cast<std::uint64_t>(static_cast<std::int64_t>(signed_result));
+    std::fprintf(stderr, "[startup] syscall %llu result=0x%08X\n", syscall, result);
 }
 }
 
@@ -218,7 +242,8 @@ void trace_startup(const ElfImage& image) {
     }
     GuestMemory memory(image);
     LightweightMutexRegistry mutexes(memory);
-    ActiveGuest binding(memory, image, mutexes);
+    UserMemory user_memory(memory);
+    ActiveGuest binding(memory, image, mutexes, user_memory);
     auto context = prepare_process_context(memory, image);
     std::fprintf(stderr, "[startup] image bytes/BSS and process arguments initialized\n");
     std::jthread watchdog([](std::stop_token stop_token) {

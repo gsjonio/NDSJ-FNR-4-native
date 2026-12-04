@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <mutex>
 #include <stdexcept>
 
 namespace fnr4 {
@@ -56,6 +57,7 @@ GuestMemory::GuestMemory(const ElfImage& image)
 std::uint8_t* GuestMemory::base() const { return arena_.get(); }
 
 std::span<std::uint8_t> GuestMemory::view(std::uint64_t address, std::size_t size) const {
+    std::shared_lock lock(ranges_mutex_);
     for (const auto& range : ranges_) {
         if (address < range.address || address > range.end) {
             continue;
@@ -67,7 +69,45 @@ std::span<std::uint8_t> GuestMemory::view(std::uint64_t address, std::size_t siz
     throw std::runtime_error("Address range is outside mapped guest memory");
 }
 
-void GuestMemory::map(std::uint64_t address, std::uint64_t size) {
+bool GuestMemory::is_available(std::uint64_t address, std::uint64_t size) const {
+    if (size == 0 || address >= startup_layout::address_space_size) {
+        return false;
+    }
+    if (size > startup_layout::address_space_size - address) {
+        return false;
+    }
+    const auto end = address + size;
+    std::shared_lock lock(ranges_mutex_);
+    return std::none_of(ranges_.begin(), ranges_.end(), [address, end](const Range& range) {
+        return address < range.end && end > range.address;
+    });
+}
+
+void GuestMemory::commit_region(std::uint32_t address, std::uint32_t size) {
+    SYSTEM_INFO system_info{};
+    GetSystemInfo(&system_info);
+    if (address % system_info.dwPageSize != 0 || size % system_info.dwPageSize != 0) {
+        throw std::runtime_error("Dynamic guest regions must use whole host pages");
+    }
+    map(address, size, true);
+}
+
+void GuestMemory::release_region(std::uint32_t address, std::uint32_t size) {
+    std::unique_lock lock(ranges_mutex_);
+    const auto end = static_cast<std::uint64_t>(address) + size;
+    const auto region = std::find_if(ranges_.begin(), ranges_.end(), [address, end](const Range& range) {
+        return range.dynamic && range.address == address && range.end == end;
+    });
+    if (region == ranges_.end()) {
+        throw std::runtime_error("Cannot release a region not owned by the dynamic allocator");
+    }
+    if (!VirtualFree(arena_.get() + address, size, MEM_DECOMMIT)) {
+        throw std::runtime_error("Cannot decommit guest memory");
+    }
+    ranges_.erase(region);
+}
+
+void GuestMemory::map(std::uint64_t address, std::uint64_t size, bool dynamic) {
     if (size == 0) {
         throw std::runtime_error("Guest mapping must not be empty");
     }
@@ -77,15 +117,17 @@ void GuestMemory::map(std::uint64_t address, std::uint64_t size) {
     if (size > startup_layout::address_space_size - address) {
         throw std::runtime_error("Guest mapping exceeds the address space");
     }
+    std::unique_lock lock(ranges_mutex_);
     for (const auto& range : ranges_) {
         if (address < range.end && address + size > range.address) {
             throw std::runtime_error("Guest mapping overlaps an existing region");
         }
     }
+    ranges_.push_back({address, address + size, dynamic});
     if (!VirtualAlloc(arena_.get() + address, static_cast<SIZE_T>(size), MEM_COMMIT, PAGE_READWRITE)) {
+        ranges_.pop_back();
         throw std::runtime_error("Cannot commit guest memory");
     }
-    ranges_.push_back({address, address + size});
 }
 
 void GuestMemory::verify_image(const ElfImage& image) const {
