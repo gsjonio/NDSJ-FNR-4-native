@@ -20,6 +20,10 @@ Qualquer entrada em interpretação, inclusive microinterpretador SPU, é erro f
 
 O primeiro subconjunto gerado contém a entrada do ELF e a primeira função diretamente chamada por ela, descobertas automaticamente pelas ferramentas auditadas. Imports têm destinos explícitos. `--trace-startup` executa somente esse conjunto antecipado, com mapa de funções, segmentos e stack verificados; primeiro import, syscall ou destino ainda não implementado encerra com erro e contexto. O build de diagnóstico possui limite de execução de 15 segundos. Endereços, receitas e fontes emitidas ficam locais. A tradução deve converter instruções não suportadas em parada explícita, nunca ignorá-las silenciosamente.
 
+Antes de avançar além de TLS, preparar argc=1, argv[0]=`/dev_bdvd/PS3_GAME/USRDIR/EBOOT.BIN`, vetores argv/envp terminados em nulo e ponteiros de 64 bits big-endian em stack alinhada a 16 bytes. Reservar o frame de entrada antes dos dados argv para que os prólogos não os sobrescrevam. Conferir conteúdo dos segmentos, zero-fill de BSS/TLS, TOC, stack e argumentos antes do dispatch.
+
+Implementar somente `sys_initialize_tls` no primeiro avanço. Resolver o NID pelo helper auditado. Exigir que thread/template/tamanhos dos argumentos coincidam com o ELF/contexto ativo; rejeitar divergências com parada explícita. Copiar o template, zerar a cauda, ajustar r13 ao bloco TLS com viés da ABI e retornar sucesso somente após conferir os efeitos. Preservar os demais registradores. Testar padrão não nulo no template, zero-fill, reinicialização e argumentos inválidos, além do percurso real. Outros imports permanecem sem suporte até investigação específica.
+
 ## Apresentação, entrada e áudio
 
 Um backend D3D12 no Windows, aproveitando o candidato. Validar comandos RSX, shaders, formatos, texturas, render targets e sincronização usados. XInput para um controle e WASAPI para saída. Conferir codecs reais antes de integrar bibliotecas adicionais; fixar versão e licença antes do uso. Tratar desconexão/reconexão do controle.
