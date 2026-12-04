@@ -2,12 +2,12 @@
 #include "startup_bridge.hpp"
 #include "ppu_recomp.h"
 #include "startup_identity.hpp"
-#include "ps3emu/endian.h"
 #include "ps3emu/nid.h"
 #include "process_context.hpp"
 #include "lightweight_mutex.hpp"
 #include "user_memory.hpp"
 #include "monotonic_time.hpp"
+#include "ppu_memory.hpp"
 #include "startup_layout.hpp"
 
 #include <windows.h>
@@ -18,7 +18,6 @@
 #include <condition_variable>
 #include <cstdio>
 #include <cstdlib>
-#include <cstring>
 #include <limits>
 #include <mutex>
 #include <stdexcept>
@@ -50,15 +49,17 @@ fnr4::GuestMemory* active_memory = nullptr;
 const fnr4::ElfImage* active_image = nullptr;
 fnr4::LightweightMutexRegistry* active_mutexes = nullptr;
 fnr4::UserMemory* active_user_memory = nullptr;
+fnr4::PpuMemory* active_ppu_memory = nullptr;
 
 class ActiveGuest {
 public:
     ActiveGuest(fnr4::GuestMemory& memory, const fnr4::ElfImage& image,
-                fnr4::LightweightMutexRegistry& mutexes, fnr4::UserMemory& user_memory) {
+                fnr4::LightweightMutexRegistry& mutexes, fnr4::UserMemory& user_memory) : ppu_memory_(memory) {
         active_memory = &memory;
         active_image = &image;
         active_mutexes = &mutexes;
         active_user_memory = &user_memory;
+        active_ppu_memory = &ppu_memory_;
         vm_base = memory.base();
     }
     ~ActiveGuest() {
@@ -66,41 +67,43 @@ public:
         active_image = nullptr;
         active_mutexes = nullptr;
         active_user_memory = nullptr;
+        active_ppu_memory = nullptr;
         vm_base = nullptr;
     }
     ActiveGuest(const ActiveGuest&) = delete;
     ActiveGuest& operator=(const ActiveGuest&) = delete;
+private:
+    fnr4::PpuMemory ppu_memory_;
 };
 
-std::uint8_t* checked_memory(std::uint64_t address, std::size_t size) {
-    if (!active_memory) {
+fnr4::PpuMemory& ppu_memory() {
+    if (!active_ppu_memory) {
         stop_startup("guest memory is not initialized");
     }
-    try {
-        return active_memory->view(address, size).data();
-    } catch (const std::exception& error) {
-        std::fprintf(stderr, "[startup] memory address=0x%llX size=%zu: %s\n", address, size, error.what());
-        stop_startup("unmapped guest memory");
-    }
+    return *active_ppu_memory;
+}
+
+[[noreturn]] void report_memory_failure(std::uint64_t address, std::size_t size, const std::exception& error) {
+    std::fprintf(stderr, "[startup] memory address=0x%llX size=%zu: %s\n", address, size, error.what());
+    stop_startup("unmapped guest memory");
 }
 
 template <typename Integer>
 Integer load_integer(std::uint64_t address) {
-    Integer value;
-    std::memcpy(&value, checked_memory(address, sizeof(Integer)), sizeof(Integer));
-    if constexpr (sizeof(Integer) == 1) {
-        return value;
-    } else {
-        return ps3::endian::byte_swap<Integer>(value);
+    try {
+        return static_cast<Integer>(ppu_memory().read(address, sizeof(Integer)));
+    } catch (const std::exception& error) {
+        report_memory_failure(address, sizeof(Integer), error);
     }
 }
 
 template <typename Integer>
 void store_integer(std::uint64_t address, Integer value) {
-    if constexpr (sizeof(Integer) != 1) {
-        value = ps3::endian::byte_swap<Integer>(value);
+    try {
+        ppu_memory().write(address, sizeof(Integer), value);
+    } catch (const std::exception& error) {
+        report_memory_failure(address, sizeof(Integer), error);
     }
-    std::memcpy(checked_memory(address, sizeof(Integer)), &value, sizeof(Integer));
 }
 
 void show_context(const ppu_context& context) {
@@ -154,6 +157,22 @@ void dispatch(ppu_context* context, std::uint32_t address) {
 }  // namespace
 
 extern "C" {
+std::uint64_t fnr4_load_reserve(ppu_context* context, std::uint64_t address, std::uint32_t size) {
+    try {
+        return ppu_memory().load_reserve(context, address, size);
+    } catch (const std::exception& error) {
+        report_memory_failure(address, size, error);
+    }
+}
+
+int fnr4_store_conditional(ppu_context* context, std::uint64_t address, std::uint32_t size, std::uint64_t value) {
+    try {
+        return ppu_memory().store_conditional(context, address, size, value) ? 1 : 0;
+    } catch (const std::exception& error) {
+        report_memory_failure(address, size, error);
+    }
+}
+
 std::uint8_t vm_read8(std::uint64_t address) { return load_integer<std::uint8_t>(address); }
 std::uint16_t vm_read16(std::uint64_t address) { return load_integer<std::uint16_t>(address); }
 std::uint32_t vm_read32(std::uint64_t address) { return load_integer<std::uint32_t>(address); }
@@ -185,6 +204,9 @@ void ps3_hle_call(unsigned int nid, ppu_context* context) {
     static const auto system_time_nid = ps3_compute_nid("sys_time_get_system_time");
     const auto caller_toc = context->gpr[2];
     const auto caller_stack = context->gpr[1];
+    if (active_ppu_memory) {
+        active_ppu_memory->invalidate_reservations();
+    }
     try {
         if (nid == initialize_tls_nid && active_memory && active_image) {
             fnr4::initialize_process_tls(*active_memory, *active_image, *context);
@@ -214,6 +236,9 @@ void ps3_hle_call(unsigned int nid, ppu_context* context) {
 void ps3_indirect_call(ppu_context* context) { dispatch(context, static_cast<std::uint32_t>(context->ctr)); }
 void ps3_indirect_call_to(ppu_context* context, std::uint32_t target) { dispatch(context, target); }
 void lv2_syscall(ppu_context* context) {
+    if (active_ppu_memory) {
+        active_ppu_memory->invalidate_reservations();
+    }
     const auto syscall = context->gpr[11];
     std::uint32_t result;
     try {

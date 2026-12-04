@@ -61,7 +61,8 @@ def main() -> None:
         print(f"Native host {step_name} passed", flush=True)
     passed_tests = verify_test_report(
         build_directory / "tests.xml", [
-            "game_inputs", "host_help", "host_requires_inputs", "process_context", "user_memory", "monotonic_time",
+            "game_inputs", "host_help", "host_requires_inputs", "process_context",
+            "user_memory", "monotonic_time", "ppu_memory",
             "startup_guard_import", "startup_guard_instruction", "startup_guard_target",
             "startup_guard_syscall", "startup_guard_memory",
         ],

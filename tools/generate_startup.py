@@ -24,12 +24,45 @@ from ppu_loader import code_ranges, read_vaddr
 
 MAX_STARTUP_RANGES = 128
 MAX_TRANSLATED_RANGE_BYTES = 64 * 1024
+REGISTER_INDEX_MASK = 0x1F
+SOURCE_REGISTER_SHIFT = 21
+BASE_REGISTER_SHIFT = 16
+INDEX_REGISTER_SHIFT = 11
+RESERVATION_LOAD_SIZES = {"lwarx": 4, "ldarx": 8}
+RESERVATION_STORE_SIZES = {"stwcx": 4, "stwcx.": 4, "stdcx": 8, "stdcx.": 8}
+
+
+def translate_reservation(instruction) -> str | None:
+    mnemonic = instruction.mnemonic
+    is_load = mnemonic in RESERVATION_LOAD_SIZES
+    is_store = mnemonic in RESERVATION_STORE_SIZES
+    if not is_load and not is_store:
+        return None
+    source_register = (instruction.raw >> SOURCE_REGISTER_SHIFT) & REGISTER_INDEX_MASK
+    base_register = (instruction.raw >> BASE_REGISTER_SHIFT) & REGISTER_INDEX_MASK
+    index_register = (instruction.raw >> INDEX_REGISTER_SHIFT) & REGISTER_INDEX_MASK
+    address = f"ctx->gpr[{index_register}]"
+    if base_register != 0:
+        address = f"ctx->gpr[{base_register}] + {address}"
+    if is_load:
+        size = RESERVATION_LOAD_SIZES[mnemonic]
+        return f"ctx->gpr[{source_register}] = fnr4_load_reserve(ctx, {address}, {size});"
+    size = RESERVATION_STORE_SIZES[mnemonic]
+    return (
+        f"{{ int stored = fnr4_store_conditional(ctx, {address}, {size}, ctx->gpr[{source_register}]); "
+        "uint32_t summary_overflow = (ctx->xer >> 31) & 1u; "
+        "uint32_t condition = (stored ? 2u : 0u) | summary_overflow; "
+        "ctx->cr = (ctx->cr & 0x0FFFFFFFu) | (condition << 28); }"
+    )
 
 
 class StrictStartupLifter(PPULifter):
     """Keep upstream lowering and replace unsupported instruction no-ops with stops."""
 
     def _translate(self, instruction, function):
+        reservation = translate_reservation(instruction)
+        if reservation is not None:
+            return reservation
         code = super()._translate(instruction, function)
         if not code:
             return code
