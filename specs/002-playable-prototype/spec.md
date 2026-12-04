@@ -32,6 +32,8 @@ O próximo syscall observado é a consulta de memória 352. Vincular consulta/al
 
 ## Apresentação, entrada e áudio
 
+A inicialização alcançou `sys_time_get_system_time`. Fornecer microsegundos reais a partir do relógio monotônico do host, com a mesma origem para todos os chamadores e sem avanço artificial por chamada. Preservar o contexto PPU exceto o retorno e o slot TOC já previsto para imports. Conferir monotonicidade e tempo transcorrido com uma medição QPC independente. O contador será a fonte comum para integrações futuras, mas esse serviço isolado não comprova cadência de simulação, frame ou áudio. Não incluir pausas, escala de tempo ou outro relógio virtual nesta etapa.
+
 Um backend D3D12 no Windows, aproveitando o candidato. Validar comandos RSX, shaders, formatos, texturas, render targets e sincronização usados. XInput para um controle e WASAPI para saída. Conferir codecs reais antes de integrar bibliotecas adicionais; fixar versão e licença antes do uso. Tratar desconexão/reconexão do controle.
 
 ## Desempenho e acompanhamento
