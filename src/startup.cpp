@@ -3,6 +3,7 @@
 #include "ppu_recomp.h"
 #include "startup_identity.hpp"
 #include "ps3emu/nid.h"
+#include "ps3emu/error_codes.h"
 #include "process_context.hpp"
 #include "lightweight_mutex.hpp"
 #include "user_memory.hpp"
@@ -114,6 +115,20 @@ void show_context(const ppu_context& context) {
     }
 }
 
+void set_status_return(ppu_context& context, std::uint32_t result) {
+    const auto signed_result = static_cast<std::int32_t>(result);
+    context.gpr[3] = static_cast<std::uint64_t>(static_cast<std::int64_t>(signed_result));
+}
+
+void complete_mutex_operation(ppu_context& context, const char* name, std::uint32_t result) {
+    std::fprintf(stderr, "[startup] %s result=0x%08X\n", name, result);
+    if (result == CELL_ENOSYS) {
+        show_context(context);
+        stop_startup("unsupported mutex scheduling");
+    }
+    set_status_return(context, result);
+}
+
 std::string hash_bytes(const fnr4::FileBytes& bytes) {
     if (bytes.size() > std::numeric_limits<ULONG>::max()) {
         throw std::runtime_error("ELF is too large for the integrity check");
@@ -201,6 +216,10 @@ void fnr4_trace_function(ppu_context* context) {
 void ps3_hle_call(unsigned int nid, ppu_context* context) {
     static const auto initialize_tls_nid = ps3_compute_nid("sys_initialize_tls");
     static const auto create_mutex_nid = ps3_compute_nid("sys_lwmutex_create");
+    static const auto lock_mutex_nid = ps3_compute_nid("sys_lwmutex_lock");
+    static const auto try_mutex_nid = ps3_compute_nid("sys_lwmutex_trylock");
+    static const auto unlock_mutex_nid = ps3_compute_nid("sys_lwmutex_unlock");
+    static const auto destroy_mutex_nid = ps3_compute_nid("sys_lwmutex_destroy");
     static const auto system_time_nid = ps3_compute_nid("sys_time_get_system_time");
     const auto caller_toc = context->gpr[2];
     const auto caller_stack = context->gpr[1];
@@ -213,9 +232,19 @@ void ps3_hle_call(unsigned int nid, ppu_context* context) {
             std::fprintf(stderr, "[startup] sys_initialize_tls completed; template and zero-fill verified\n");
         } else if (nid == create_mutex_nid && active_mutexes) {
             const auto result = active_mutexes->create(context->gpr[3], context->gpr[4]);
-            const auto signed_result = static_cast<std::int32_t>(result);
-            context->gpr[3] = static_cast<std::uint64_t>(static_cast<std::int64_t>(signed_result));
-            std::fprintf(stderr, "[startup] sys_lwmutex_create result=0x%08X\n", result);
+            complete_mutex_operation(*context, "sys_lwmutex_create", result);
+        } else if (nid == lock_mutex_nid && active_mutexes) {
+            const auto result = active_mutexes->lock(context->gpr[3], context->thread_id, context->gpr[4]);
+            complete_mutex_operation(*context, "sys_lwmutex_lock", result);
+        } else if (nid == try_mutex_nid && active_mutexes) {
+            const auto result = active_mutexes->try_lock(context->gpr[3], context->thread_id);
+            complete_mutex_operation(*context, "sys_lwmutex_trylock", result);
+        } else if (nid == unlock_mutex_nid && active_mutexes) {
+            const auto result = active_mutexes->unlock(context->gpr[3], context->thread_id);
+            complete_mutex_operation(*context, "sys_lwmutex_unlock", result);
+        } else if (nid == destroy_mutex_nid && active_mutexes) {
+            const auto result = active_mutexes->destroy(context->gpr[3]);
+            complete_mutex_operation(*context, "sys_lwmutex_destroy", result);
         } else if (nid == system_time_nid) {
             context->gpr[3] = fnr4::monotonic_microseconds();
             std::fprintf(stderr, "[startup] sys_time_get_system_time completed\n");
@@ -258,8 +287,7 @@ void lv2_syscall(ppu_context* context) {
         show_context(*context);
         stop_startup("syscall implementation failed");
     }
-    const auto signed_result = static_cast<std::int32_t>(result);
-    context->gpr[3] = static_cast<std::uint64_t>(static_cast<std::int64_t>(signed_result));
+    set_status_return(*context, result);
     std::fprintf(stderr, "[startup] syscall %llu result=0x%08X\n", syscall, result);
 }
 }
