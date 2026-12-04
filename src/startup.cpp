@@ -221,6 +221,7 @@ void ps3_hle_call(unsigned int nid, ppu_context* context) {
     static const auto unlock_mutex_nid = ps3_compute_nid("sys_lwmutex_unlock");
     static const auto destroy_mutex_nid = ps3_compute_nid("sys_lwmutex_destroy");
     static const auto system_time_nid = ps3_compute_nid("sys_time_get_system_time");
+    static const auto thread_id_nid = ps3_compute_nid("sys_ppu_thread_get_id");
     const auto caller_toc = context->gpr[2];
     const auto caller_stack = context->gpr[1];
     if (active_ppu_memory) {
@@ -248,6 +249,10 @@ void ps3_hle_call(unsigned int nid, ppu_context* context) {
         } else if (nid == system_time_nid) {
             context->gpr[3] = fnr4::monotonic_microseconds();
             std::fprintf(stderr, "[startup] sys_time_get_system_time completed\n");
+        } else if (nid == thread_id_nid && active_memory) {
+            const auto result = fnr4::query_thread_id(*active_memory, *context, context->gpr[3]);
+            set_status_return(*context, result);
+            std::fprintf(stderr, "[startup] sys_ppu_thread_get_id result=0x%08X\n", result);
         } else {
             std::fprintf(stderr, "[startup] unsupported import 0x%08X\n", nid);
             show_context(*context);

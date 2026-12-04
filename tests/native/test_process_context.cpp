@@ -156,6 +156,29 @@ void check_mutex_creation(fnr4::GuestMemory& memory) {
     require(results[0] == CELL_OK && results[1] == CELL_EBUSY, "Concurrent creation allocated duplicate mutexes");
 }
 
+void check_thread_id(fnr4::GuestMemory& memory, const fnr4::ElfImage& image) {
+    constexpr std::uint64_t output_address = 0x10020;
+    const auto guarded = memory.view(output_address - 8, 24);
+    std::fill(guarded.begin(), guarded.end(), 0xcc);
+    auto context = fnr4::prepare_process_context(memory, image);
+    context.thread_id = 0x1122334455667788ull;
+    ppu_context expected;
+    std::memcpy(&expected, &context, sizeof(context));
+    require(fnr4::query_thread_id(memory, context, output_address) == CELL_OK, "Thread identity query failed");
+    require(read_pointer(memory, output_address) == context.thread_id, "Thread identity was truncated or has incorrect endianness");
+    require(std::memcmp(&context, &expected, sizeof(context)) == 0, "Identity query changed unrelated context state");
+    require(guarded.front() == 0xcc && guarded.back() == 0xcc, "Identity query changed adjacent bytes");
+    const fnr4::FileBytes before_failure(guarded.begin(), guarded.end());
+    require(fnr4::query_thread_id(memory, context, 0) == CELL_EFAULT, "Null identity output accepted");
+    require(fnr4::query_thread_id(memory, context, output_address + 1) == CELL_EALIGN, "Misaligned identity output accepted");
+    require(fnr4::query_thread_id(memory, context, 0x10040) == CELL_EFAULT, "Unmapped identity output accepted");
+    require(fnr4::query_thread_id(memory, context, 0x100000000ull + output_address) == CELL_EFAULT,
+            "Identity output pointer was truncated");
+    context.thread_id = 0;
+    require(fnr4::query_thread_id(memory, context, output_address) == CELL_ESRCH, "Zero thread identity accepted");
+    require(std::equal(guarded.begin(), guarded.end(), before_failure.begin()), "Failed query changed output bytes");
+}
+
 }  // namespace
 
 int main() {
@@ -165,8 +188,9 @@ int main() {
         check_memory(memory, image);
         check_arguments(memory, image);
         check_tls(memory, image);
+        check_thread_id(memory, image);
         check_mutex_creation(memory);
-        std::cout << "Process memory, arguments, TLS and mutex creation verified\n";
+        std::cout << "Process memory, arguments, TLS, identity and mutex creation verified\n";
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

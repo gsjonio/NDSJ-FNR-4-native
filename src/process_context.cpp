@@ -1,6 +1,7 @@
 #include "process_context.hpp"
 #include "startup_layout.hpp"
 #include "ps3emu/endian.h"
+#include "ps3emu/error_codes.h"
 
 #include <algorithm>
 #include <cstring>
@@ -15,7 +16,7 @@ std::uint32_t align_stack(std::uint32_t size) {
     return remainder == 0 ? size : size + alignment - remainder;
 }
 
-void write_pointer(GuestMemory& memory, std::uint64_t address, std::uint64_t value) {
+void write_big_endian_u64(GuestMemory& memory, std::uint64_t address, std::uint64_t value) {
     const auto big_endian = ps3::endian::byte_swap(value);
     const auto destination = memory.view(address, sizeof(value));
     std::memcpy(destination.data(), &big_endian, sizeof(big_endian));
@@ -37,9 +38,9 @@ ppu_context prepare_process_context(GuestMemory& memory, const ElfImage& image) 
     const auto envp = argv + 2 * startup_layout::argument_pointer_size;
     const auto path_memory = memory.view(path_address, sizeof(startup_layout::boot_path));
     std::memcpy(path_memory.data(), startup_layout::boot_path, path_memory.size());
-    write_pointer(memory, argv, path_address);
-    write_pointer(memory, argv + startup_layout::argument_pointer_size, 0);
-    write_pointer(memory, envp, 0);
+    write_big_endian_u64(memory, argv, path_address);
+    write_big_endian_u64(memory, argv + startup_layout::argument_pointer_size, 0);
+    write_big_endian_u64(memory, envp, 0);
 
     ppu_context context{};
     context.gpr[1] = entry_stack;
@@ -88,6 +89,24 @@ void initialize_process_tls(GuestMemory& memory, const ElfImage& image, ppu_cont
     }
     context.gpr[13] = startup_layout::tls_image_base + startup_layout::tls_thread_pointer_offset;
     context.gpr[3] = 0;
+}
+
+std::uint32_t query_thread_id(GuestMemory& memory, const ppu_context& context, std::uint64_t output_address) {
+    if (context.thread_id == 0) {
+        return CELL_ESRCH;
+    }
+    if (output_address == 0) {
+        return CELL_EFAULT;
+    }
+    if (output_address % alignof(std::uint64_t) != 0) {
+        return CELL_EALIGN;
+    }
+    try {
+        write_big_endian_u64(memory, output_address, context.thread_id);
+    } catch (const std::runtime_error&) {
+        return CELL_EFAULT;
+    }
+    return CELL_OK;
 }
 
 }  // namespace fnr4
