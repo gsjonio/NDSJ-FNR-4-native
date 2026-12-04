@@ -59,7 +59,7 @@ def verify_toolchain(arguments: argparse.Namespace) -> tuple[str, str]:
     source_status_command = [
         "git", "-C", str(CANDIDATE_DIRECTORY), "status", "--porcelain",
         "--untracked-files=all", "--", "CMakeLists.txt", "cmake", "include",
-        "libs", "runtime", "third_party", "tools/msvc_env.py",
+        "libs", "runtime", "tests", "third_party", "tools",
     ]
     source_status = subprocess.check_output(source_status_command, text=True).strip()
     if source_status:
