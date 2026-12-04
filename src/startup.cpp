@@ -172,6 +172,19 @@ void dispatch(ppu_context* context, std::uint32_t address) {
 }  // namespace
 
 extern "C" {
+std::uint64_t ppu_timebase_now() {
+    try {
+        static std::once_flag first_read;
+        std::call_once(first_read, [] {
+            std::fprintf(stderr, "[startup] PPU timebase frequency=%llu Hz\n", fnr4::timebase_frequency_hz);
+        });
+        return fnr4::monotonic_timebase();
+    } catch (const std::exception& error) {
+        std::fprintf(stderr, "[startup] timebase failed: %s\n", error.what());
+        stop_startup("native clock failed");
+    }
+}
+
 std::uint64_t fnr4_load_reserve(ppu_context* context, std::uint64_t address, std::uint32_t size) {
     try {
         return ppu_memory().load_reserve(context, address, size);

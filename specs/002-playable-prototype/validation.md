@@ -115,3 +115,17 @@ Prioridade admite aquisição livre/recursiva; contenção com prioridade retorn
 A expansão chegou a 35 intervalos e retornou também de `sys_lwmutex_unlock` no percurso real. O próximo import observado foi confirmado no inventário como `sys_ppu_thread_get_id`. Após `407ed39`, o serviço escreve o ID de 64 bits do contexto ativo em big-endian, usando o helper de escrita do contexto de processo. Rejeita ID zero e saída nula, desalinhada ou não mapeada; a ponte reutiliza o retorno de status comum.
 
 Treze testes CTest passaram nos dois presets e os 25 testes Python passaram. O ensaio de processo verifica ID sintético com os 64 bits ativos, bytes adjacentes, comparação integral do contexto, ponteiro com bits altos e saídas inválidas sem alteração dos bytes. O trace real retornou da consulta e adquiriu outro lwmutex, depois parou em novo destino sem compilação, saída 2. A evidência real permanece restrita à thread principal; criação/prioridades de threads e restantes serviços ainda não foram implementados. P05 aberta, progresso de 20%.
+
+## Allocator real e vínculo do timebase
+
+A expansão chegou a cinquenta intervalos compilados e o trace executou `sys_memory_allocate` (348), recebeu memória nativa e leu/escreveu o domínio retornado nas rotinas seguintes. A consulta e a alocação agora têm evidência real; a liberação continua validada somente no teste sintético. O intervalo seguinte falhou no vínculo por ausência de `ppu_timebase_now`.
+
+Após `904ebab`, sistema em microsegundos e timebase derivam da mesma leitura monotônica em nanosegundos. Conversão a 79.800.000 Hz da revisão auditada por segundos/resto evita overflow; não há contador por chamada. O módulo completo de timers do candidato permanece fora do vínculo. Treze testes CTest passaram nos dois presets. O ensaio compara dez entradas, incluindo o máximo de 64 bits, com aritmética independente de 128 bits do clang-cl, além de conferir monotonicidade concorrente, origem comum e taxa contra QPC.
+
+O host com 51 intervalos voltou a compilar e o trace real retornou da rotina que contém a leitura de timebase, depois parou em outro destino ainda sem compilação. O log de primeira leitura do helper não apareceu nesse percurso: o vínculo e os testes do contador foram verificados, mas sua instrução ainda não foi observada nesse ramo real. Não confundir presença de código com execução. P05/P06 seguem abertas; progresso de 20%.
+
+## Diagnóstico adicional das rejeições SPU
+
+Inspeção privada em `local/spu-gap-analysis.json`, sem alterar fontes externas ou executar SPU. A imagem rejeitada por múltiplos segmentos possui três PT_LOAD executáveis não vazios. `find_spu_functions.text_image` já monta esses segmentos em endereços locais, mas `spu_program_pipeline.code_ranges` exige um único segmento e a etapa posterior fatia o arquivo por offset/tamanho. Nessa imagem, o slice difere da imagem montada em 19.500 posições, incluindo lacunas; remover apenas a restrição de um segmento seria incorreto. A correção precisará conservar a montagem de segmentos e os limites executáveis.
+
+A outra imagem não apresenta divergência entre slice e imagem montada; as vinte palavras rejeitadas continuam dentro da seção marcada executável. A inspeção de bytes e limites sugere região de dados, mas ainda não demonstra classificação segura nem cobertura dos destinos indiretos. Não foi aplicada exclusão por offset ou remoção de diagnósticos. P07 permanece aberta e ambos os resultados são diagnóstico, não geração/execução SPU concluída.
