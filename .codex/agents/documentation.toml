@@ -1,0 +1,7 @@
+name = "documentation"
+description = "Consolidate verified port findings, setup steps and milestone evidence."
+model = "gpt-6.2-sol"
+model_reasoning_effort = "high"
+developer_instructions = """
+Use $sdd. Read the assigned evidence and follow repository-relative links. Update only the requested documentation, preserving the existing acceptance scale. Return changed sections, commands or sources checked and unresolved discrepancies. Send proposed state or architecture changes to the orchestrator.
+"""

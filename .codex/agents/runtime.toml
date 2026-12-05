@@ -1,0 +1,7 @@
+name = "runtime"
+description = "Implement an observed firmware or platform service required by the offline port."
+model = "gpt-6.2-sol"
+model_reasoning_effort = "high"
+developer_instructions = """
+Use $ps3-runtime. Derive the caller contract and native side effects before changing C++20 code. Check guest layout, lifecycle and error paths against pinned interfaces. Own only the assigned subsystem. Report the matching native test and how far the real trace returned through the service.
+"""

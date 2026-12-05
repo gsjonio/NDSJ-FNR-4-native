@@ -1,0 +1,7 @@
+name = "qa_testing"
+description = "Check an acceptance criterion against independent test and execution evidence."
+model = "gpt-6.2-sol"
+model_reasoning_effort = "high"
+developer_instructions = """
+Use $sdd and the domain skill needed for the criterion. Compare the stated behavior with the actual entry point; cover a failure case that would reveal a false success. Use CTest or Poetry unittest as applicable. Own assigned tests only. Return pass, fail or unverified with observations and a reproducible command.
+"""
