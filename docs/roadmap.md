@@ -29,6 +29,24 @@ SDD proporcional e microcommits revisáveis. Código e exceções em inglês, C/
 
 Usar o PC atual como referência inicial, Ryzen 7 9800X3D e RTX 5070. Determinar resolução e cadência originais durante a integração. Preservar fidelidade e medir antes de otimizar. Carreira, online, outros pares/arenas e requisitos para outros PCs ficam fora deste protótipo.
 
+## Marcos do DevKit e do port
+
+O M0 prepara a equipe e as ferramentas. Os marcos abaixo situam essa infraestrutura em relação aos critérios existentes do jogo. A ordem de implementação acompanha as dependências observadas no trace.
+
+| Marco | Entrega e critério correspondente | Situação |
+| --- | --- | --- |
+| M0 — DevKit | Descoberta de perfis/skills, delegação, retomada, análise MCP e SDD | [Concluído com evidências](../specs/003-devkit-foundation/validation.md) |
+| M1 — ambiente | Build Windows x64, Poetry, toolchain e diagnóstico | Ambiente e ensaios básicos verificados em P02/P03 |
+| M2 — análise | Mídia, versão, ELF e inventário local | Identidade em P01 e análise inicial registradas |
+| M3 — recompilação estática | PPU, tradução e registro SPU | P04 aceito, P07–P10 abertos |
+| M4 — boot nativo | Executar até a entrega aos subsistemas | P06 aberto, prefixo instrumentado |
+| M5 — serviços | Memória, módulos, threads e arquivos usados pelo jogo | P05 aberto, dependência imediata de M4 |
+| M6 — gráficos | Frame real e recursos da RSX | P11/P12 abertos |
+| M7 — menus | Carregamento e navegação na interface original | P13 aberto, navegação depende de P14 |
+| M8 — áudio e entrada | XInput e WASAPI com cadência verificada | P14/P15 abertos; teclado fora do aceite deste protótipo |
+| M9 — primeira luta | Arena, rounds, resultado e retorno ao menu | P16–P18 abertos |
+| M10 — estabilidade | Três lutas, reconstrução e medições | P19/P20 abertos |
+
 ## Próxima entrega
 
-P05/P06, implementar carga de módulos com backend nativo para os serviços NETCTL necessários ao alvo offline. A parada atual é `cellSysmoduleLoadModule`, solicitando NETCTL; a tabela de flags do candidato não comprova disponibilidade das APIs. O prefixo já atravessa argumentos/TLS, aquisição/liberação de mutexes, consulta de identidade, consulta/alocação de memória, relógio e um par atômico. P07 continua com duas rejeições SPU, agora com o erro de montagem de segmentos delimitado. Boot completo, menu e luta permanecem pendentes; progresso de 20%.
+P05/P06, implementar carga de módulos com backend nativo para os serviços NETCTL necessários ao alvo offline. A parada atual é `cellSysmoduleLoadModule`, solicitando NETCTL. A tabela de flags do candidato deixa pendente a validação de disponibilidade das APIs. O prefixo já atravessa argumentos/TLS, aquisição/liberação de mutexes, consulta de identidade, consulta/alocação de memória, relógio e um par atômico. P07 continua com duas rejeições SPU, agora com o erro de montagem de segmentos delimitado. Boot completo, menu e luta permanecem pendentes. Progresso de 20%.

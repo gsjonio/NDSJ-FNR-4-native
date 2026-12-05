@@ -73,4 +73,4 @@ Uma janela vazia, triângulo sintético, menu desenhado à mão ou stub que reto
 
 O MVP exige ao menos três lutas completas reproduzíveis, com versão da cópia, hardware, dependências, falhas conhecidas e comportamento de input/áudio documentados. Não conclua que o restante do jogo funciona.
 
-Continue pelo incremento ativo em `specs/002-playable-prototype/`, lendo `tasks.md` e as evidências mais recentes em `validation.md`. O incremento 001 preserva a viabilidade histórica. Entregue trabalho concreto e evidências; não apresente scaffold ou prefixo de inicialização como port pronto.
+Comece por `PS3_PROJECT_STATE.md` e siga o incremento ativo indicado ali. O incremento 001 preserva a viabilidade histórica, o 002 mantém os critérios do jogo e o 003 registra a fundação do DevKit. Consulte as tarefas e a validação da frente em que for atuar.

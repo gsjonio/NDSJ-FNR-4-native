@@ -20,3 +20,10 @@
 - Revise `git diff --cached` e `git ls-files` antes de publicar.
 - Verifique licença e fixe revisão antes de integrar código externo.
 - Execute tarefas autorizadas sem confirmações repetidas. Pergunte apenas por dados indispensáveis ou mudança de escopo.
+
+## Trabalho com o DevKit
+
+- Comece por `PS3_PROJECT_STATE.md`. Leia o critério ativo e a última evidência vinculada antes de atribuir trabalho.
+- O orquestrador seleciona os perfis de `.codex/agents/` pelo nome. Envie objetivo, critério, referências indispensáveis e arquivos atribuídos. Delegue tarefas independentes no mesmo nível, com até três especialistas simultâneos. Os especialistas devolvem o trabalho diretamente ao orquestrador. Ao escalar uma dúvida técnica, envie a reprodução disponível e siga os modelos configurados para o projeto.
+- Cada especialista lê o estado e carrega as skills pertinentes de `.agents/skills/`. Devolva entrega, arquivos alterados, descobertas, comando e resultado dos testes, limitações e próxima ação. O orquestrador revisa as evidências, integra os microcommits e mantém o estado compartilhado curto.
+- Consulte `docs/devkit.md` para validar o cliente, abrir uma análise Ghidra e reproduzir a delegação em uma sessão nova.

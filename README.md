@@ -22,6 +22,7 @@
   <summary>Índice</summary>
 
 - [Sobre o projeto](#sobre-o-projeto)
+- [DevKit para Codex](#devkit-para-codex)
 - [Estado atual](#estado-atual)
 - [Abordagem técnica](#abordagem-tecnica)
 - [Desenvolvimento](#desenvolvimento)
@@ -46,6 +47,12 @@ O desenvolvimento prioriza fidelidade de simulação, imagem, áudio e entrada. 
 | Plataforma de destino | Windows x64 |
 | Primeiro fluxo jogável | Exibição offline contra a CPU |
 | Critério de repetibilidade | Três lutas completas com resultado e retorno ao menu |
+
+## DevKit para Codex
+
+Abra a raiz do repositório no Codex e peça que retome a partir de `PS3_PROJECT_STATE.md`. A sessão principal distribui tarefas entre oito especialistas e carrega a skill correspondente. Para conferir o que o cliente reconhece, execute `poetry run python tools/verify_devkit.py`.
+
+O guia mostra como delegar uma revisão somente leitura e usar GhidraMCP com um ELF sintético ou com a cópia preparada do jogo. [Guia do DevKit](docs/devkit.md) · [Estado compartilhado](PS3_PROJECT_STATE.md) · [Validação do M0](specs/003-devkit-foundation/validation.md)
 
 ## Estado atual
 
