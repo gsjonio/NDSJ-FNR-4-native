@@ -4,7 +4,7 @@ O ambiente dedicado é gerenciado por Poetry no cache externo ao checkout. A ver
 
 Poetry 2.2.1 foi instalado em `local/poetry-env/`, seu ambiente próprio de ferramenta. `poetry.toml` configura `virtualenvs.in-project = false`. `pyproject.toml` declara Python 3.11+ e modo de ferramentas.
 
-As rotinas atuais usam a biblioteca padrão, por isso `dependencies = []` e o lockfile contém zero pacotes externos do projeto. A venv do projeto contém somente o pip disponibilizado na criação. Os módulos Python do ps3recomp são importados do checkout local de revisão fixa. Os pacotes do próprio Poetry pertencem ao ambiente `local/poetry-env/`.
+As rotinas de mídia e build usam a biblioteca padrão e os módulos do checkout fixado de ps3recomp. O grupo principal continua com `dependencies = []`. O lockfile inclui o grupo opcional `ghidra`, instalado por `poetry install --with ghidra` para análise via MCP. Os pacotes do próprio Poetry pertencem ao ambiente `local/poetry-env/`. [Configuração e teste de Ghidra](devkit.md)
 
 Dependências Python instaláveis adicionadas ao projeto devem ser declaradas em `pyproject.toml` e resolvidas no `poetry.lock`. As bibliotecas nativas C/C++ seguem o sistema de build e as licenças do runtime avaliado.
 

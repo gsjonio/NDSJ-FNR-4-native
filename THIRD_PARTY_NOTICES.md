@@ -16,4 +16,6 @@ O build experimental da biblioteca inclui `third_party/at3_standalone` do checko
 
 Antes de integrar bibliotecas, registrar URL, commit/tag, arquivos utilizados, licença, avisos exigidos e efeitos na distribuição. Preservar a licença aplicável.
 
+O grupo opcional Poetry `ghidra` usa a ponte GhidraMCP 2.0 e sua extensão Java na revisão `1e980252087b2479a21b9ca6d82d5829538651a7`, Apache-2.0. A ponte, o SDK MCP Python e PyGhidra são ferramentas de desenvolvimento. O ensaio usa Ghidra 12.1.4 (Apache-2.0, com licenças por componente no pacote) e Eclipse Temurin JDK 21.0.13.1+2 (GPLv2 com Classpath Exception e avisos por módulo). As distribuições e seus avisos ficam locais; o executável nativo do jogo usa seu vínculo anterior. [GhidraMCP](https://github.com/LaurieWired/GhidraMCP/tree/1e980252087b2479a21b9ca6d82d5829538651a7) · [Ghidra](https://github.com/NationalSecurityAgency/ghidra/releases/tag/Ghidra_12.1.4_build) · [Temurin](https://github.com/adoptium/temurin21-binaries/releases/tag/jdk-21.0.13.1%2B2)
+
 A licença MIT cobre apenas contribuições originais deste scaffold. Fight Night Round 4, sua marca, código e assets pertencem aos respectivos titulares. Não há afiliação com EA ou Sony.

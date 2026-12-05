@@ -7,3 +7,11 @@ dependencies = []
 
 [tool.poetry]
 package-mode = false
+
+[tool.poetry.group.ghidra]
+optional = true
+
+[tool.poetry.group.ghidra.dependencies]
+ghidra-mcp = { git = "https://github.com/LaurieWired/GhidraMCP.git", rev = "1e980252087b2479a21b9ca6d82d5829538651a7", extras = ["headless"], python = ">=3.11,<3.14" }
+# Match the PyGhidra and JPype pair shipped with Ghidra 12.1.4.
+pyghidra = { version = "3.1.0", python = ">=3.11,<3.14" }
