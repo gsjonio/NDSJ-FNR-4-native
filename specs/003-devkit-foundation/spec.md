@@ -5,7 +5,7 @@
 | ID | Requisito | Aceite observável |
 | --- | --- | --- |
 | D01 | Usar a configuração nativa do projeto e oito perfis com responsabilidades distintas | O cliente instalado carrega a configuração com o perfil do orquestrador, os nomes dos especialistas e limites de concorrência e profundidade. |
-| D02 | Selecionar Astra para investigação e Sol para trabalho operacional | Conferir os IDs e esforços no catálogo ou na interface real. Conferir os valores configurados por papel. Registrar eventuais diferenças de disponibilidade. |
+| D02 | Aplicar a seleção de modelos do usuário. Oito especialistas usam Sol com esforço alto. | Conferir os IDs e esforços da sessão principal e dos especialistas com o catálogo local e confrontar os perfis anunciados pelo cliente com o TOML. |
 | D03 | Carregar instruções por tarefa | O Codex descobre as seis skills no checkout. Cada uma indica um fluxo executável, referências e como validar sua conclusão. |
 | D04 | Delegar pelo mecanismo nativo | Uma tarefa de leitura atribuída a um especialista produz uma resposta que o orquestrador confronta com o estado versionado. Distinguir descoberta do perfil de execução do modelo. |
 | D05 | Recuperar contexto sem a conversa anterior | Uma sessão nova encontra a orientação inicial, o estado, o bloqueio do port e o critério de aceite aplicável. |
