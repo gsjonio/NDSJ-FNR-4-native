@@ -8,8 +8,12 @@
 #include "lightweight_mutex.hpp"
 #include "user_memory.hpp"
 #include "monotonic_time.hpp"
+#include "offline_network.hpp"
+#include "offline_network_control.hpp"
 #include "ppu_memory.hpp"
+#include "semaphore.hpp"
 #include "startup_layout.hpp"
+#include "system/cellSysmodule.h"
 
 #include <windows.h>
 #include <bcrypt.h>
@@ -51,16 +55,24 @@ const fnr4::ElfImage* active_image = nullptr;
 fnr4::LightweightMutexRegistry* active_mutexes = nullptr;
 fnr4::UserMemory* active_user_memory = nullptr;
 fnr4::PpuMemory* active_ppu_memory = nullptr;
+fnr4::OfflineNetworkControl* active_network_control = nullptr;
+fnr4::OfflineNetwork* active_network = nullptr;
+fnr4::SemaphoreRegistry* active_semaphores = nullptr;
 
 class ActiveGuest {
 public:
     ActiveGuest(fnr4::GuestMemory& memory, const fnr4::ElfImage& image,
-                fnr4::LightweightMutexRegistry& mutexes, fnr4::UserMemory& user_memory) : ppu_memory_(memory) {
+                fnr4::LightweightMutexRegistry& mutexes, fnr4::UserMemory& user_memory)
+        : ppu_memory_(memory), network_control_(ppu_memory_), network_(memory, network_control_),
+          semaphores_(memory) {
         active_memory = &memory;
         active_image = &image;
         active_mutexes = &mutexes;
         active_user_memory = &user_memory;
         active_ppu_memory = &ppu_memory_;
+        active_network_control = &network_control_;
+        active_network = &network_;
+        active_semaphores = &semaphores_;
         vm_base = memory.base();
     }
     ~ActiveGuest() {
@@ -69,12 +81,18 @@ public:
         active_mutexes = nullptr;
         active_user_memory = nullptr;
         active_ppu_memory = nullptr;
+        active_network_control = nullptr;
+        active_network = nullptr;
+        active_semaphores = nullptr;
         vm_base = nullptr;
     }
     ActiveGuest(const ActiveGuest&) = delete;
     ActiveGuest& operator=(const ActiveGuest&) = delete;
 private:
     fnr4::PpuMemory ppu_memory_;
+    fnr4::OfflineNetworkControl network_control_;
+    fnr4::OfflineNetwork network_;
+    fnr4::SemaphoreRegistry semaphores_;
 };
 
 fnr4::PpuMemory& ppu_memory() {
@@ -120,13 +138,85 @@ void set_status_return(ppu_context& context, std::uint32_t result) {
     context.gpr[3] = static_cast<std::uint64_t>(static_cast<std::int64_t>(signed_result));
 }
 
-void complete_mutex_operation(ppu_context& context, const char* name, std::uint32_t result) {
+void complete_status_import(ppu_context& context, const char* name, std::uint32_t result) {
     std::fprintf(stderr, "[startup] %s result=0x%08X\n", name, result);
+    set_status_return(context, result);
+}
+
+void complete_mutex_operation(ppu_context& context, const char* name, std::uint32_t result) {
     if (result == CELL_ENOSYS) {
+        std::fprintf(stderr, "[startup] %s result=0x%08X\n", name, result);
         show_context(context);
         stop_startup("unsupported mutex scheduling");
     }
-    set_status_return(context, result);
+    complete_status_import(context, name, result);
+}
+
+void handle_module_import(ppu_context& context, bool load) {
+    const auto module_id = static_cast<std::uint16_t>(context.gpr[3]);
+    if (module_id == CELL_SYSMODULE_NETCTL) {
+        if (load) {
+            complete_status_import(context, "cellSysmoduleLoadModule NETCTL", active_network_control->load());
+        } else {
+            complete_status_import(context, "cellSysmoduleUnloadModule NETCTL", active_network_control->unload());
+        }
+        return;
+    }
+    if (module_id == CELL_SYSMODULE_NET) {
+        if (load) {
+            complete_status_import(context, "cellSysmoduleLoadModule NET", active_network->load());
+        } else {
+            complete_status_import(context, "cellSysmoduleUnloadModule NET", active_network->unload());
+        }
+        return;
+    }
+    std::fprintf(stderr, "[startup] unsupported module 0x%04X\n",
+                 static_cast<unsigned int>(module_id));
+    show_context(context);
+    stop_startup("unsupported firmware module");
+}
+
+bool dispatch_network_import(unsigned int nid, ppu_context& context) {
+    if (!active_network || !active_network_control) {
+        return false;
+    }
+    static const auto load_module_nid = ps3_compute_nid("cellSysmoduleLoadModule");
+    static const auto unload_module_nid = ps3_compute_nid("cellSysmoduleUnloadModule");
+    static const auto initialize_network_nid = ps3_compute_nid("sys_net_initialize_network_ex");
+    static const auto finalize_network_nid = ps3_compute_nid("sys_net_finalize_network");
+    static const auto initialize_nid = ps3_compute_nid("cellNetCtlInit");
+    static const auto terminate_nid = ps3_compute_nid("cellNetCtlTerm");
+    static const auto get_state_nid = ps3_compute_nid("cellNetCtlGetState");
+
+    if (nid == load_module_nid || nid == unload_module_nid) {
+        handle_module_import(context, nid == load_module_nid);
+        return true;
+    }
+    if (nid == initialize_network_nid) {
+        active_network->initialize(context.gpr[3]);
+        complete_status_import(context, "sys_net_initialize_network_ex", CELL_OK);
+        return true;
+    }
+    if (nid == finalize_network_nid) {
+        active_network->finalize();
+        complete_status_import(context, "sys_net_finalize_network", CELL_OK);
+        return true;
+    }
+    auto& control = *active_network_control;
+    if (nid == initialize_nid) {
+        complete_status_import(context, "cellNetCtlInit", control.initialize());
+        return true;
+    }
+    if (nid == terminate_nid) {
+        control.terminate();
+        std::fprintf(stderr, "[startup] cellNetCtlTerm completed\n");
+        return true;
+    }
+    if (nid == get_state_nid) {
+        complete_status_import(context, "cellNetCtlGetState", control.get_state(context.gpr[3]));
+        return true;
+    }
+    return false;
 }
 
 std::string hash_bytes(const fnr4::FileBytes& bytes) {
@@ -264,9 +354,8 @@ void ps3_hle_call(unsigned int nid, ppu_context* context) {
             std::fprintf(stderr, "[startup] sys_time_get_system_time completed\n");
         } else if (nid == thread_id_nid && active_memory) {
             const auto result = fnr4::query_thread_id(*active_memory, *context, context->gpr[3]);
-            set_status_return(*context, result);
-            std::fprintf(stderr, "[startup] sys_ppu_thread_get_id result=0x%08X\n", result);
-        } else {
+            complete_status_import(*context, "sys_ppu_thread_get_id", result);
+        } else if (!dispatch_network_import(nid, *context)) {
             std::fprintf(stderr, "[startup] unsupported import 0x%08X\n", nid);
             show_context(*context);
             stop_startup("unsupported firmware import");
@@ -295,6 +384,14 @@ void lv2_syscall(ppu_context* context) {
             result = active_user_memory->release(context->gpr[3]);
         } else if (syscall == fnr4::user_memory_layout::query_syscall && active_user_memory) {
             result = active_user_memory->query(context->gpr[3]);
+        } else if (syscall == fnr4::semaphore_layout::create_syscall && active_semaphores) {
+            const auto initial_count = static_cast<std::int32_t>(context->gpr[5]);
+            const auto maximum_count = static_cast<std::int32_t>(context->gpr[6]);
+            result = active_semaphores->create(context->gpr[3], context->gpr[4], initial_count, maximum_count);
+            if (result == CELL_ENOSYS) {
+                show_context(*context);
+                stop_startup("unsupported semaphore sharing");
+            }
         } else {
             std::fprintf(stderr, "[startup] unsupported syscall %llu\n", syscall);
             show_context(*context);

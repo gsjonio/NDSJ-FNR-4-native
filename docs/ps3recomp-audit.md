@@ -63,3 +63,25 @@ O dispatcher `runtime/ppu/ppu_hle.cpp` devolve sucesso por padrão para NIDs nã
 O pipeline estrito `build_spu_workloads.py --input` rejeitou duas das 13 imagens SPU distintas. Uma possui múltiplos segmentos executáveis e outra emitiu 20 palavras sem decodificação. As 11 fontes aceitas compilaram para objetos AMD64. O pipeline omitiu todos os registros porque a cobertura permaneceu incompleta. Workloads, DMA, sincronização e overlays ainda não foram executados ou validados.
 
 Relatórios, comandos, limites e a decisão condicionada de continuidade estão na [validação](../specs/001-feasibility/validation.md#cobertura-estatica-da-entrada-ppu) e em [D010](decisions.md#d010--continuar-por-um-percurso-inicial-ppu-delimitado).
+
+## Segmentos executáveis SPU não contíguos
+
+O [patch](../patches/ps3recomp/multi-executable-spu.patch) usa a revisão `e85647a33ce5f9391788f0e3f52ab395a7fe6a89`. A geração em cópia isolada monta o código pela posição no local store, recusa saltos e continuações sem entrada gerada e identifica imagens multi-segmento pelo ELF inteiro. O caminho de segmento único conservou as fontes produzidas no inventário anterior.
+
+Para reproduzir o ensaio sintético, exporte o candidato para um novo diretório ignorado e aplique o patch à cópia. A partir de um terminal com MSVC x64, CMake, Ninja, Clang e Poetry disponíveis, execute:
+
+```powershell
+$revision = 'e85647a33ce5f9391788f0e3f52ab395a7fe6a89'
+$candidate = 'local/ps3recomp-spu-experiment'
+New-Item -ItemType Directory -Path $candidate
+$archive = Join-Path (Resolve-Path $candidate) 'source.tar'
+git -C local/ps3recomp archive --output=$archive $revision LICENSE cmake include runtime/spu tools
+tar.exe -xf $archive -C $candidate
+$patch = 'patches/ps3recomp/multi-executable-spu.patch'
+git apply --check "--directory=$candidate" $patch
+git apply "--directory=$candidate" $patch
+$env:CI = '1'
+poetry run python "$candidate/tools/test_spu_program_pipeline.py" -v
+```
+
+A suíte passou em 19 testes, incluindo geração, compilação, vínculo e execução sintética do salto entre segmentos. A imagem real antes rejeitada por múltiplos segmentos gerou código e compilou para AMD64. O inventário estrito inteiro gerou 12 de 13 imagens e omitiu o registro conjunto pela imagem restante. A execução dos workloads reais permanece pendente. [Resultados e limites](../specs/002-playable-prototype/validation.md#ensaio-spu-com-múltiplos-segmentos)

@@ -23,6 +23,8 @@ O pipeline atual possui `prepare_game.py` (dados/manifesto), `generate_startup.p
 | `user_memory` | Páginas host reais, lacunas reutilizáveis e decommit; consulta/alocação alcançadas no prefixo, liberação testada sinteticamente |
 | `ppu_memory` | Acessos serializados e reservas por contexto, com invalidação por escrita na linha; SPU/DMA/threads convidados ainda ausentes |
 | `monotonic_time` | Microsegundos e ticks PPU da mesma origem; conversão conferida contra oráculo de 128 bits, pacing do jogo ainda sem validação |
+| `offline_network_control` | Carga e inicialização de NETCTL por processo. Consulta do estado desconectado em memória convidada. |
+| `offline_network` | Carga de NET, referência a NETCTL, validação do pool convidado e posse de Winsock 2.2. Operações de socket, DNS e rotas permanecem pendentes. |
 | `startup` | Identidade ELF, ponte de serviços e dispatch de funções já compiladas; falha explícita nas lacunas |
 
 O orçamento inicial de memória é uma política de compatibilidade do candidato, sem afirmar medição equivalente neste jogo no console. A coerência serializada favorece correção do diagnóstico; otimizações exigem medição e preservação dos testes. Imports/syscalls invalidam reservas antes de seus efeitos diretos.
@@ -33,7 +35,7 @@ O orçamento inicial de memória é uma política de compatibilidade do candidat
 | --- | --- | --- |
 | Análise local | Metadados, hashes, inventário e descobertas | Confirmar formato real; preservar originais |
 | Código recompilado | Executar lógica PPU/SPU de forma nativa | Funções indiretas, ABI/TOC, VMX, endianness, ponto flutuante |
-| Memória e sistema | Alocações, threads, eventos, relógio e arquivos | Semântica observável, sincronização e erros reais |
+| Memória e sistema | Alocações, threads, eventos, relógio, arquivos e serviços de módulos | Semântica observável, sincronização e erros reais |
 | SPU | Código traduzido ou substituição nativa equivalente | Imagens, overlays, DMA, mailboxes, SPURS e invariantes |
 | Gráficos | Consumir comandos/estado RSX e apresentar frames | Shaders, formatos, texturas e sincronização realmente usados |
 | Áudio/input | Áudio do jogo e um controle | Latência, canais, sticks/gatilhos e velocidade correta |

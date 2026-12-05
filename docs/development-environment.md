@@ -84,7 +84,7 @@ poetry run python tools/build_port.py --cmake "$visualStudioCMakeDirectory/CMake
 if ($LASTEXITCODE -ne 0) { throw 'Native host build failed' }
 ```
 
-O preset padrão `diagnostic` usa RelWithDebInfo; `--configuration release` usa Release. Ambos geram antecipadamente o trecho PPU, compilam, exigem treze testes CTest via JUnit, conferem PE x64 e executam `--validate-only` nos dados reais. As fontes originais usam `/W4 /WX`; avisos de helpers gerados ficam no log. CMake copia o aviso MIT do candidato para o diretório do build.
+O preset padrão `diagnostic` usa RelWithDebInfo e `--configuration release` usa Release. Ambos geram antecipadamente o trecho PPU, compilam, verificam os resultados da suíte CTest via JUnit, conferem PE x64 e executam `--validate-only` nos dados reais. As fontes originais usam `/W4 /WX`. Avisos de helpers gerados ficam no log. CMake copia o aviso MIT do candidato para o diretório do build.
 
 O executável também pode ser iniciado diretamente, sem Python:
 
@@ -101,7 +101,7 @@ Quando o resultado identifica `uncompiled target`, preserve o trace anterior e a
 poetry run python tools/build_port.py --extend-from-trace local/startup-trace/diagnostic/result.json --cmake "$visualStudioCMakeDirectory/CMake/bin/cmake.exe" --ninja "$visualStudioCMakeDirectory/Ninja/ninja.exe"
 ```
 
-Somente traces com saída 2, motivo correto, mesmo ELF e destino executável ainda não traduzido são aceitos. O manifesto conserva destinos em builds posteriores. Imports/syscalls/instruções ausentes exigem implementação e testes próprios. Limites de 128 intervalos e 64 KiB por intervalo impedem ampliar silenciosamente toda a imagem; não há tradução durante execução.
+Somente traces com saída 2, motivo correto, mesmo ELF e destino executável ainda não traduzido são aceitos. O manifesto conserva destinos em builds posteriores. Imports/syscalls/instruções ausentes exigem implementação e testes próprios. A geração antecipada tem teto de 256 intervalos nesta retomada do P05 e limite de 64 KiB por intervalo. [Contrato da expansão PPU](../specs/002-playable-prototype/spec.md#interfaces-e-comportamento-inicial)
 
 Artefatos privados: `local/generated/startup/` contém tradução/manifesto e `local/build/<preset>/` contém binários, logs, JUnit e `result.json`. Novos checkouts começam com o conjunto mínimo; o histórico de destinos permanece privado. O alvo atual usa helpers/interfaces auditados, sem vincular biblioteca completa, codecs ou interpretadores SPU. O build experimental da biblioteca abaixo é um ensaio separado.
 

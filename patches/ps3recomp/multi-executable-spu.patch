@@ -1,0 +1,530 @@
+diff --git a/tools/find_spu_functions.py b/tools/find_spu_functions.py
+index 13e07ff..3d91e4e 100644
+--- a/tools/find_spu_functions.py
++++ b/tools/find_spu_functions.py
+@@ -137,11 +137,13 @@ def read_symbols(buf, shs):
+     return funcs
+ 
+ 
+-def text_image(buf, phs):
++def text_image(buf, phs, *, skip_empty=False):
+     """(bytes, vaddr) spanning EVERY executable PT_LOAD segment, gaps zeroed.
+     Some task ELFs carry a second PF_X segment (TM level-load task: 0x34B00,
+     called from the main text); lifting only the first left it as stubs."""
+     xs = [ph for ph in phs if ph["type"] == 1 and (ph["flags"] & 1)]
++    if skip_empty:
++        xs = [ph for ph in xs if ph["filesz"]]
+     if not xs:
+         raise SystemExit("No executable PT_LOAD segment found")
+     lo = min(ph["vaddr"] for ph in xs)
+@@ -277,6 +279,8 @@ def collect_computed_branch_targets(insns, window=8):
+         reg = ops[-1]
+         for j in range(idx - 1, max(-1, idx - 1 - window), -1):
+             w = insns[j]
++            if w.addr != ins.addr - 4 * (idx - j):
++                break
+             if w.mnemonic not in ("il", "ila"):
+                 continue
+             wops = [t.strip() for t in w.operands.split(",") if t.strip()]
+@@ -409,7 +413,11 @@ def collect_ila_continuation_targets(insns, code_start, code_end):
+     valid_starts = {ins.addr for ins in insns}
+     targets = set()
+     ilhu_val = {}                     # reg -> pending high halfword
++    previous = None
+     for ins in insns:
++        if previous is not None and ins.addr != previous + 4:
++            ilhu_val.clear()
++        previous = ins.addr
+         wops = [t.strip() for t in ins.operands.split(",") if t.strip()]
+         if len(wops) != 2:
+             continue
+@@ -465,6 +473,8 @@ def collect_duff_targets(insns, code_start, code_end, window=12, span=64):
+         imm = 0
+         for j in range(idx - 1, max(-1, idx - 1 - window), -1):
+             w = insns[j]
++            if w.addr != ins.addr - 4 * (idx - j):
++                break
+             wops = [t.strip() for t in w.operands.split(",") if t.strip()]
+             if w.mnemonic == "ai" and len(wops) == 3 \
+                     and wops[0] == reg and wops[1] == reg:
+@@ -605,7 +615,7 @@ def find_end(start, insns_by_addr, sorted_starts, code_end):
+     return min(next_start, code_end)
+ 
+ 
+-def detect_functions(buf, base_override=None, verbose=True, raw=False):
++def detect_functions(buf, base_override=None, verbose=True, raw=False, *, executable_ranges=None):
+     if raw:
+         # A raw local-store image: a SPURS job binary, which the title loads
+         # from its own data files as a flat code+data blob rather than as an
+@@ -622,14 +632,28 @@ def detect_functions(buf, base_override=None, verbose=True, raw=False):
+     else:
+         elf = parse_elf(buf)
+         text_off, text_va, _ = pick_text(elf["phs"])
+-        code, text_va = text_image(buf, elf["phs"])
++        code, text_va = text_image(buf, elf["phs"], skip_empty=executable_ranges is not None)
+     if raw:
+         code = buf[text_off:text_off + text_size]
+     base = base_override if base_override is not None else text_va
+-    insns = disassemble_spu(code, base_addr=base)
+-    insns_by_addr = {ins.addr: ins for ins in insns}
+     code_start = base
+     code_end   = base + len(code)
++    range_ends = {}
++    if executable_ranges is None:
++        insns = disassemble_spu(code, base_addr=base)
++    else:
++        insns = []
++        for start, end in executable_ranges:
++            first, last = start - base, end - base
++            span = disassemble_spu(code[first:last], base_addr=start)
++            insns.extend(span)
++            range_ends.update((ins.addr, end) for ins in span)
++    insns_by_addr = {ins.addr: ins for ins in insns}
++
++    def eligible(address):
++        if executable_ranges is not None:
++            return address in range_ends
++        return code_start <= address < code_end
+ 
+     # ---- seeds ----
+     syms = read_symbols(buf, elf["shs"]) if elf["shs"] else []
+@@ -637,15 +661,15 @@ def detect_functions(buf, base_override=None, verbose=True, raw=False):
+     sized_funcs = []   # (start, end) from symbols with non-zero size
+ 
+     # ELF entry point — 0 is a valid LS address, so don't treat falsy as unset.
+-    if code_start <= elf["entry"] < code_end:
++    if eligible(elf["entry"]):
+         seed_starts.add(elf["entry"])
+     for s in syms:
+-        if code_start <= s["addr"] < code_end:
++        if eligible(s["addr"]):
+             seed_starts.add(s["addr"])
+             if s["size"] > 0:
+                 sized_funcs.append((s["addr"], s["addr"] + s["size"]))
+     for t in collect_branch_targets(insns):
+-        if code_start <= t < code_end:
++        if eligible(t):
+             seed_starts.add(t)
+     # Link-register resume addresses (`il`/`ila $r0, <code>` + a plain branch to
+     # a stub that returns via `bi $r0`). Require the target to be 4-byte aligned
+@@ -659,7 +683,7 @@ def detect_functions(buf, base_override=None, verbose=True, raw=False):
+               | collect_ila_continuation_targets(insns, code_start, code_end)
+               | collect_duff_targets(insns, code_start, code_end)
+               | fptr_targets):
+-        if code_start <= t < code_end and (t & 3) == 0 and t in insns_by_addr:
++        if eligible(t) and (t & 3) == 0 and t in insns_by_addr:
+             seed_starts.add(t)
+     if fptr_targets and verbose:
+         print(f"  {len(fptr_targets)} data function-pointer-table target(s): "
+@@ -667,7 +691,7 @@ def detect_functions(buf, base_override=None, verbose=True, raw=False):
+ 
+     # Always cover the entry of the text segment itself (some images have no
+     # entry point but a function at va 0).
+-    if not seed_starts:
++    if not seed_starts and executable_ranges is None:
+         seed_starts.add(code_start)
+ 
+     sorted_starts = sorted(seed_starts)
+@@ -676,10 +700,11 @@ def detect_functions(buf, base_override=None, verbose=True, raw=False):
+     # ---- end discovery ----
+     funcs = []
+     for start in sorted_starts:
++        range_end = range_ends.get(start, code_end)
+         if start in sized_by_start:
+-            end = sized_by_start[start]
++            end = sized_by_start[start] if executable_ranges is None else min(sized_by_start[start], range_end)
+         else:
+-            end = find_end(start, insns_by_addr, sorted_starts, code_end)
++            end = find_end(start, insns_by_addr, sorted_starts, range_end)
+         if end > start:
+             funcs.append((start, end))
+ 
+diff --git a/tools/spu_lifter.py b/tools/spu_lifter.py
+index c7c6813..37eb248 100644
+--- a/tools/spu_lifter.py
++++ b/tools/spu_lifter.py
+@@ -518,6 +518,7 @@ class SPULifter:
+         self.functions: list[LiftedFunction] = []
+         self.call_targets: set[int] = set()
+         self.branch_targets: set[int] = set()
++        self.missing_fallthrough: set[tuple[int, int]] = set()
+         self.unsupported: dict[str, int] = {}
+         self.trace = trace
+         # Symbol prefix for all emitted spu_func_* / spu_recomp_register symbols.
+@@ -598,13 +599,17 @@ class SPULifter:
+         # into the next sequential function. Emit a tail-call so the chain isn't
+         # truncated (this was silently dropping execution mid-job).
+         _TERMINATORS = {"br", "bra", "bi", "iret", "stop", "stopd"}
+-        if (last_insn is not None
+-                and (last_insn.mnemonic not in _TERMINATORS
+-                     or (last_insn.mnemonic == "stop"
+-                         and (last_insn.raw & 0x3FFF) in LV2_RESUMING_STOPS))
+-                and end in getattr(self, "func_starts", set())):
+-            func.body_lines.append(
+-                f"    {{ SPU_DIRECT(ctx, {self._pc(end)}, {self.prefix}spu_func_{end:08X}); }}")
++        if last_insn is not None:
++            mnemonic = last_insn.mnemonic
++            resuming_stop = mnemonic == "stop" and (last_insn.raw & 0x3FFF) in LV2_RESUMING_STOPS
++            self_call = mnemonic in ("brsl", "brasl") and self._branch_target(last_insn) == last_insn.addr
++            falls_through = mnemonic not in _TERMINATORS or resuming_stop
++            if falls_through:
++                if end in getattr(self, "func_starts", set()):
++                    func.body_lines.append(
++                        f"    {{ SPU_DIRECT(ctx, {self._pc(end)}, {self.prefix}spu_func_{end:08X}); }}")
++                elif not self_call:
++                    self.missing_fallthrough.add((last_insn.addr, end))
+ 
+         # Infinite no-op self-loop (the SPU `br .` halt idiom): a function whose
+         # whole body is nops + an unconditional branch back into itself does
+@@ -1440,7 +1445,8 @@ def main() -> None:
+             json.dump({"functions": [[f.start_addr, f.end_addr] for f in lifter.functions],
+                        "unsupported": lifter.unsupported,
+                        "call_targets": sorted(lifter.call_targets),
+-                       "branch_targets": sorted(lifter.branch_targets)}, report, indent=2)
++                       "branch_targets": sorted(lifter.branch_targets),
++                       "missing_fallthrough": sorted(lifter.missing_fallthrough)}, report, indent=2)
+ 
+     print(f"Wrote {hp}")
+     print(f"Wrote {sp}")
+diff --git a/tools/spu_program_pipeline.py b/tools/spu_program_pipeline.py
+index 21bbcad..b6d06a4 100644
+--- a/tools/spu_program_pipeline.py
++++ b/tools/spu_program_pipeline.py
+@@ -28,22 +28,71 @@ def code_ranges(info):
+     loads = sorted((p['addr'], p['addr'] + p['memsz']) for p in info['loads'] if p['memsz'])
+     if any(b > c for (_, b), (c, _) in zip(loads, loads[1:])):
+         raise ValueError('overlapping PT_LOAD memory ranges (including BSS) are unsupported')
++    # ELF validation already proved executable sections are file-backed by
++    # executable PT_LOADs and agree with their file-to-local-store mapping.
+     executable = info['executable']
+-    if len(executable) != 1:
+-        raise ValueError('automated lifting requires exactly one executable PT_LOAD')
+-    segment = executable[0]
+-    start, end = segment['addr'], segment['addr'] + segment['filesz']
++    if not executable:
++        raise ValueError('no file-backed executable PT_LOAD segments')
+     sections = [s for s in info['sections'] if s['flags'] & 4 and s['size']]
+-    ranges = sorted((s['addr'], s['addr'] + s['size']) for s in sections) or [(start, end)]
+-    if any(a < start or b > end for a, b in ranges):
+-        raise ValueError('executable sections outside supported text segment')
+-    if any(b > c for (_, b), (c, _) in zip(ranges, ranges[1:])):
+-        raise ValueError('overlapping executable sections are unsupported')
++    source_ranges = [(s['addr'], s['addr'] + s['size']) for s in sections]
++    if not source_ranges:
++        source_ranges = [(p['addr'], p['addr'] + p['filesz']) for p in executable]
++    join_adjacent = len(executable) > 1
++    ranges = []
++    for start, end in sorted(source_ranges):
++        if ranges and start < ranges[-1][1]:
++            raise ValueError('overlapping executable sections are unsupported')
++        if join_adjacent and ranges and start == ranges[-1][1]:
++            ranges[-1] = (ranges[-1][0], end)
++        else:
++            ranges.append((start, end))
+     if not any(a <= info['entry'] < b for a, b in ranges):
+         raise ValueError('ELF entry is not in an executable file range')
+     return ranges
+ 
+ 
++def add_function_bounds(bounds, addresses, ranges):
++    # The lifter's raw-image fallback otherwise extends an extra entry up to
++    # the next function, even if that function belongs to a different range.
++    for address in sorted(set(addresses)):
++        range_end = next((end for start, end in ranges if start <= address < end), None)
++        if address % 4 or range_end is None:
++            raise ValueError('extra function address is outside executable ranges')
++        for index, (start, end) in enumerate(bounds):
++            if address == start:
++                break
++            if start < address < end:
++                bounds[index:index + 1] = [(start, address), (address, end)]
++                break
++            if address < start:
++                bounds.insert(index, (address, min(start, range_end)))
++                break
++        else:
++            bounds.append((address, range_end))
++
++
++def lift_input(blob, ranges, extra_addresses, multi_segment):
++    from find_spu_functions import detect_functions, parse_elf, text_image
++
++    if not multi_segment:
++        functions, (offset, base, size) = detect_functions(blob, verbose=False)
++        bounds = sorted({(max(s, a), min(e, b)) for s, e in functions for a, b in ranges
++                         if max(s, a) < min(e, b)})
++        for address in extra_addresses:
++            if not any(a <= address < b and address % 4 == 0 for a, b in ranges):
++                raise ValueError('extra function address is outside executable ranges')
++        return bounds, blob[offset:offset + size], base
++
++    bounds, _ = detect_functions(blob, verbose=False, executable_ranges=ranges)
++    add_function_bounds(bounds, extra_addresses, ranges)
++    text, base = text_image(blob, parse_elf(blob)['phs'], skip_empty=True)
++    code = bytearray(len(text))
++    for start, end in ranges:
++        first, last = start - base, end - base
++        code[first:last] = text[first:last]
++    return bounds, code, base
++
++
+ def publish(stage, destination):
+     """Replace owned output as a unit, never reuse a previous generated lift."""
+     backup = destination.with_name(destination.name + '.previous')
+@@ -169,7 +218,6 @@ def build_programs(args, registry_writer):
+                 raise ValueError('--extra-funcs requires discovered content name=ADDR[,ADDR...]')
+             extra[name] = [int(s.strip(), 0) for s in value.split(',')]
+         imgs, text_fps, image_ids = [], {}, {}
+-        from find_spu_functions import detect_functions
+         from build_spu_workloads import debase_includes
+         for digest, program in sorted(unique.items()):
+             if program['status'] in ('unsupported', 'handled'):
+@@ -181,14 +229,12 @@ def build_programs(args, registry_writer):
+             (outdir / 'image.elf').write_bytes(blob)
+             try:
+                 ranges = code_ranges(info)
+-                functions, (offset, base, size) = detect_functions(blob, verbose=False)
+-                bounds = sorted({(max(s, a), min(e, b)) for s, e in functions for a, b in ranges
+-                                 if max(s, a) < min(e, b)})
+-                for address in extra.get(name, []):
+-                    if not any(a <= address < b and address % 4 == 0 for a, b in ranges):
+-                        raise ValueError('extra function address is outside executable ranges')
++                multi_segment = len(info['executable']) > 1
++                bounds, code, base = lift_input(blob, ranges, extra.get(name, []), multi_segment)
++                if multi_segment:
++                    program['code_base'] = base
+                 program['executable_ranges'] = ranges
+-                (outdir / 'code.bin').write_bytes(blob[offset:offset + size])
++                (outdir / 'code.bin').write_bytes(code)
+                 (outdir / 'functions.json').write_text(json.dumps([dict(start=s, end=e) for s, e in bounds]))
+                 command = [sys.executable, args.lifter, str(outdir / 'code.bin'), '--base', str(base),
+                            '--functions', str(outdir / 'functions.json'), '--symbol-prefix', prefix,
+@@ -216,6 +262,9 @@ def build_programs(args, registry_writer):
+                     raise ValueError('generated function extends beyond executable ranges')
+                 if (set(diagnostics['call_targets']) | set(diagnostics['branch_targets'])) - starts:
+                     raise ValueError('direct branch/call targets lack generated function entries')
++                if multi_segment and diagnostics['missing_fallthrough']:
++                    source, target = diagnostics['missing_fallthrough'][0]
++                    raise ValueError(f'fall-through from 0x{source:X} to 0x{target:X} lacks a generated entry')
+                 for filename in ['spu_recomp.c', 'spu_recomp.h']:
+                     if not (outdir / filename).is_file():
+                         raise ValueError('lifter output missing ' + filename)
+@@ -231,9 +280,10 @@ def build_programs(args, registry_writer):
+             program['status'] = 'registered'
+             imgs.append((name, prefix, int(program['fingerprint'], 16), info['entry']))
+             image_ids[name] = program['image_id']
+-            text_fps[name] = int(program['text_fingerprint'], 16)
++            if 'text_fingerprint' in program:
++                text_fps[name] = int(program['text_fingerprint'], 16)
+         # Default runtime capacity is 256 registrations, including text aliases.
+-        if sum(len({fp, text_fps[name]}) for name, _, fp, _ in imgs) > 256:
++        if sum(len({fp, text_fps.get(name) or fp}) for name, _, fp, _ in imgs) > 256:
+             report['errors'].append('generated registrations exceed default runtime capacity (256)')
+         if sum(len(p.get('diagnostics', {}).get('functions', [])) for p in report['programs']
+                if p['status'] == 'registered') > 262144:
+diff --git a/tools/test_spu_program_pipeline.py b/tools/test_spu_program_pipeline.py
+index 59e7a90..ee00a8c 100644
+--- a/tools/test_spu_program_pipeline.py
++++ b/tools/test_spu_program_pipeline.py
+@@ -11,6 +11,12 @@ import unittest
+ 
+ TOOLS = Path(__file__).resolve().parent
+ 
++MULTI_LOW_ADDR = 0x100
++MULTI_HIGH_ADDR = 0x240
++MULTI_LOW_OFFSET = 0x180
++MULTI_HIGH_OFFSET = 0x1C0
++MULTI_GAP_ADDR = 0x180
++
+ 
+ def elf(value=7, *, bad_bounds=False, unsupported=False, multi=False, rodata=False):
+     # il r3,value; bi r0. Both variants deliberately share entry/LS addresses.
+@@ -39,6 +45,44 @@ def elf(value=7, *, bad_bounds=False, unsupported=False, multi=False, rodata=Fal
+     return bytes(data)
+ 
+ 
++def multi_segment_elf(*, sections=False, target=MULTI_LOW_ADDR):
++    low_code = struct.pack('>II', 0x40800003 | (31 << 7), 0x35000000)
++    branch_pc = MULTI_HIGH_ADDR + 4
++    branch_words = (target - branch_pc) // 4
++    branch = 0x32000000 | ((branch_words & 0xffff) << 7)
++    high_code = struct.pack('>II', 0x40800004 | (19 << 7), branch)
++    data_offset = 0x200
++    gap_data = b'data in the gap!'
++    data = bytearray(data_offset + len(gap_data))
++    section_offset = len(data) if sections else 0
++    ident = b'\x7fELF\x01\x02\x01' + b'\x00' * 9
++    data[:52] = struct.pack('>16sHHIIIIIHHHHHH', ident, 2, 23, 1, MULTI_HIGH_ADDR,
++                           52, section_offset, 0, 52, 32, 3,
++                           40 if sections else 0, 4 if sections else 0, 0)
++    # Reverse the executable program headers, separate the file offsets from
++    # LS addresses, and load data plus BSS that must stay out of the lift.
++    high_size = len(high_code) + (4 if sections else 0)
++    struct.pack_into('>IIIIIIII', data, 52, 1, MULTI_HIGH_OFFSET, MULTI_HIGH_ADDR, 0,
++                     high_size, high_size, 5, 16)
++    struct.pack_into('>IIIIIIII', data, 84, 1, MULTI_LOW_OFFSET, MULTI_LOW_ADDR, 0,
++                     len(low_code), 16, 5, 16)
++    struct.pack_into('>IIIIIIII', data, 116, 1, data_offset, MULTI_GAP_ADDR, 0,
++                     len(gap_data), len(gap_data), 6, 16)
++    data[MULTI_LOW_OFFSET:MULTI_LOW_OFFSET + len(low_code)] = low_code
++    data[MULTI_HIGH_OFFSET:MULTI_HIGH_OFFSET + len(high_code)] = high_code
++    data[data_offset:] = gap_data
++    if sections:
++        data[MULTI_HIGH_OFFSET + 8:MULTI_HIGH_OFFSET + 12] = b'\x01\x00\x00\x00'
++        data.extend(bytes(40))
++        for flags, addr, offset, size in [
++            (6, MULTI_LOW_ADDR, MULTI_LOW_OFFSET, 8),
++            (6, MULTI_HIGH_ADDR, MULTI_HIGH_OFFSET, 8),
++            (2, MULTI_HIGH_ADDR + 8, MULTI_HIGH_OFFSET + 8, 4),
++        ]:
++            data.extend(struct.pack('>IIIIIIIIII', 0, 1, flags, addr, offset, size, 0, 0, 4, 0))
++    return bytes(data)
++
++
+ class Pipeline(unittest.TestCase):
+     def setUp(self):
+         self.temp = tempfile.TemporaryDirectory()
+@@ -92,8 +136,7 @@ class Pipeline(unittest.TestCase):
+         self.assertTrue((self.output / 'sources.cmake').exists())
+ 
+     def test_bad_bounds_and_unsupported_are_reported_without_registration(self):
+-        for blob, status in [(elf(bad_bounds=True), 'invalid'), (elf(unsupported=True), 'unsupported'),
+-                             (elf(multi=True), 'unsupported')]:
++        for blob, status in [(elf(bad_bounds=True), 'invalid'), (elf(unsupported=True), 'unsupported')]:
+             with self.subTest(status=status):
+                 result = self.run_pipeline(('input.bin', blob))
+                 self.assertNotEqual(result.returncode, 0)
+@@ -103,6 +146,70 @@ class Pipeline(unittest.TestCase):
+                 self.assertFalse((self.output / 'spu_workloads.c').exists())
+                 self.assertFalse((self.output / 'sources.cmake').exists())
+ 
++    def test_multi_segment_lift_uses_local_store_layout(self):
++        for sections in (False, True):
++            with self.subTest(sections=sections):
++                blob = multi_segment_elf(sections=sections)
++                result = self.run_pipeline(('input.bin', blob))
++                self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
++                program, = self.manifest()['programs']
++                self.assertEqual(program['entry'], MULTI_HIGH_ADDR)
++                self.assertEqual(program['code_base'], MULTI_LOW_ADDR)
++                self.assertNotIn('text_fingerprint', program)
++                ranges = [[MULTI_LOW_ADDR, MULTI_LOW_ADDR + 8],
++                          [MULTI_HIGH_ADDR, MULTI_HIGH_ADDR + 8]]
++                self.assertEqual(program['executable_ranges'], ranges)
++                self.assertEqual(program['diagnostics']['functions'], ranges)
++                self.assertEqual(program['diagnostics']['branch_targets'], [MULTI_LOW_ADDR])
++                image = (self.output / program['name'] / 'code.bin').read_bytes()
++                gap_size = MULTI_HIGH_ADDR - MULTI_LOW_ADDR - 8
++                expected = blob[MULTI_LOW_OFFSET:MULTI_LOW_OFFSET + 8] + bytes(gap_size)
++                expected += blob[MULTI_HIGH_OFFSET:MULTI_HIGH_OFFSET + 8]
++                expected += bytes(4) if sections else b''
++                self.assertEqual(image, expected)
++
++    def test_multi_segment_branch_into_gap_is_rejected(self):
++        for target in (MULTI_LOW_ADDR + 8, MULTI_GAP_ADDR, MULTI_HIGH_ADDR + 8):
++            with self.subTest(target=target):
++                blob = multi_segment_elf(sections=True, target=target)
++                result = self.run_pipeline(('input.bin', blob))
++                self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
++                program, = self.manifest()['programs']
++                self.assertEqual(program['status'], 'unsupported')
++                self.assertIn('direct branch/call targets', program['reason'])
++                self.assertEqual(program['diagnostics']['branch_targets'], [target])
++                self.assertFalse((self.output / 'spu_workloads.c').exists())
++
++    def test_multi_segment_fallthrough_into_gap_is_rejected(self):
++        blob = bytearray(multi_segment_elf(sections=True))
++        struct.pack_into('>I', blob, MULTI_HIGH_OFFSET + 4, 0x00200000)  # lnop
++        result = self.run_pipeline(('input.bin', blob))
++        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
++        program, = self.manifest()['programs']
++        self.assertEqual(program['status'], 'unsupported')
++        self.assertIn('fall-through', program['reason'])
++        self.assertEqual(program['diagnostics']['missing_fallthrough'],
++                         [[MULTI_HIGH_ADDR + 4, MULTI_HIGH_ADDR + 8]])
++        self.assertFalse((self.output / 'spu_workloads.c').exists())
++
++    def test_extra_function_in_disjoint_range_is_bounded(self):
++        blob = bytearray(multi_segment_elf())
++        struct.pack_into('>I', blob, MULTI_HIGH_OFFSET + 4, 0x35000000)  # bi r0
++        name, = self.digests(blob)
++        for address in (MULTI_LOW_ADDR, MULTI_GAP_ADDR):
++            with self.subTest(address=address):
++                result = self.run_pipeline(('input.bin', blob),
++                                           extra=['--extra-funcs', f'spu_{name}=0x{address:X}'])
++                program, = self.manifest()['programs']
++                if address == MULTI_LOW_ADDR:
++                    self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
++                    self.assertEqual(program['diagnostics']['functions'],
++                                     [[MULTI_LOW_ADDR, MULTI_LOW_ADDR + 8],
++                                      [MULTI_HIGH_ADDR, MULTI_HIGH_ADDR + 8]])
++                else:
++                    self.assertNotEqual(result.returncode, 0)
++                    self.assertIn('extra function address', program['reason'])
++
+     def test_partial_is_explicit_and_rodata_is_not_lifted(self):
+         result = self.run_pipeline(('input.bin', elf(rodata=True) + elf(unsupported=True)), partial=True)
+         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+@@ -256,13 +363,40 @@ class Pipeline(unittest.TestCase):
+             self.skipTest('C compiler or CMake unavailable')
+         note = bytearray(elf(13, multi=True))
+         struct.pack_into('>I', note, 84, 4)
+-        result = self.run_pipeline(('input.bin', elf(7) + elf(9) + elf(11, rodata=True) + note))
++        multi = multi_segment_elf(sections=True)
++        result = self.run_pipeline(('input.bin', elf(7) + elf(9) + elf(11, rodata=True) + note + multi))
+         self.assertEqual(result.returncode, 0, result.stderr)
+         programs = self.manifest()['programs']
+         runtime = self.write_runtime_blocks()
+         body = []
+         for i, program in enumerate(programs):
+             blob = (self.output / program['name'] / 'image.elf').read_bytes()
++            if blob == multi:
++                body += [
++                    'unsigned char multi_image[] = {' + ','.join(str(x) for x in blob) + '};',
++                    'static unsigned char multi_ls[SPU_LS_SIZE]; uint32_t multi_entry = 0;',
++                    'assert(spu_elf_image_size(multi_image, sizeof multi_image) == sizeof multi_image);',
++                    'assert(spu_elf_load_to_ls(multi_image, sizeof multi_image, multi_ls, &multi_entry));',
++                    f'assert(multi_entry == {MULTI_HIGH_ADDR});',
++                    'uint64_t multi_fp = spu_workload_fingerprint(multi_image, sizeof multi_image);',
++                    f'assert(multi_fp == 0x{program["fingerprint"]}ULL);',
++                    'int multi_id = 0; spu_lifted_entry_fn run = spu_workload_find_img(multi_fp, &multi_id);',
++                    f'assert(run && multi_id == {program["image_id"]});',
++                    f'assert(!spu_workload_find(spu_workload_fingerprint(multi_image + {MULTI_LOW_OFFSET}, 8)));',
++                    f'assert(!spu_workload_find(spu_workload_fingerprint(multi_image + {MULTI_HIGH_OFFSET}, 12)));',
++                    f'assert(spu_lookup({MULTI_HIGH_ADDR}, multi_id) == run);',
++                    f'assert(spu_lookup({MULTI_GAP_ADDR}, multi_id) == NULL);',
++                    f'spu_lifted_entry_fn target = spu_lookup({MULTI_LOW_ADDR}, multi_id);',
++                    'assert(target && target != run);',
++                    'static spu_context multi_ctx; multi_ctx.ls = multi_ls;',
++                    'multi_ctx.image_id = multi_id; multi_ctx.host_depth = 1;',
++                    'g_spu_trampoline_fn = NULL; run(&multi_ctx);',
++                    f'assert(multi_ctx.pc == {MULTI_LOW_ADDR} && g_spu_trampoline_fn == target);',
++                    'g_spu_trampoline_fn = NULL; target(&multi_ctx);',
++                    'assert(g_spu_trampoline_fn == NULL);',
++                    'assert(multi_ctx.gpr[3]._u32[0] == 31 && multi_ctx.gpr[4]._u32[0] == 19);',
++                ]
++                continue
+             immediate = (struct.unpack_from('>I', blob, 0x100)[0] >> 7) & 0xffff
+             body += [f'unsigned char image{i}[] = {{' + ','.join(str(x) for x in blob) + '};',
+                      f'assert(spu_elf_image_size(image{i}, sizeof image{i}) == sizeof image{i});',
+@@ -270,17 +404,19 @@ class Pipeline(unittest.TestCase):
+                      f'assert(fp{i} == 0x{program["fingerprint"]}ULL);',
+                      f'int id{i} = 0; spu_lifted_entry_fn f{i} = spu_workload_find_img(fp{i}, &id{i});',
+                      f'assert(f{i} && id{i} == {program["image_id"]});',
++                     f'assert(spu_workload_find(0x{program["text_fingerprint"]}ULL) == f{i});',
+                      f'assert(spu_lookup(0x100, id{i}) == f{i});',
+                      # Each context contains a 256 KB local store. Keep the
+                      # four fixtures off Windows' default 1 MB main stack.
+                      f'static spu_context c{i}; f{i}(&c{i});',
+                      f'assert(c{i}.gpr[3]._u32[0] == {immediate});']
+-        body += ['assert(f0 != f1 && id0 != id1);', 'assert(spu_workload_count() == 8);']
++        body += ['assert(f0 != f1 && id0 != id1);', 'assert(spu_workload_count() == 9);']
+         (self.root / 'proof.c').write_text(
+             '#include "spu_workload.h"\n#include <assert.h>\n'
+             'extern void spu_register_all(void);\n'
+             'extern spu_lifted_entry_fn spu_lookup(uint32_t, int);\n'
+             'SPU_THREAD_LOCAL void (*g_spu_trampoline_fn)(spu_context*);\n'
++            'volatile int g_spu_direct = 0; uint8_t g_spu_stack_reset_hint[1024];\n'
+             'void spu_indirect_branch(spu_context* ctx) { (void)ctx; assert(0); }\n'
+             'int main(void) { spu_register_all();\n' + '\n'.join(body) + '\nreturn 0; }\n')
+         # Minimal consumer uses the same CMake generation helper as the template.

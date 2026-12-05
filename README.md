@@ -56,7 +56,7 @@ O guia mostra como delegar uma revisão somente leitura e usar GhidraMCP com um 
 
 ## Estado atual
 
-Última atualização das evidências em **04/12/2026**. O percentual acompanha critérios de aceite, sem estimar tempo restante.
+Última atualização das evidências em **05/12/2026**. O percentual acompanha critérios de aceite, sem estimar tempo restante.
 
 | Etapa | Resultado observado |
 | --- | --- |
@@ -66,10 +66,10 @@ O guia mostra como delegar uma revisão somente leitura e usar GhidraMCP com um 
 | Conformidade PPU sintética | 1.533 verificações aprovadas no Windows x64 |
 | Primeira função real | Três instruções traduzidas e executadas em x64, com 1.039 casos aprovados |
 | Runtime candidato | Biblioteca C/C++ compilada com LLVM 22.1.8 e 11 testes nativos sintéticos aprovados |
-| Tradução SPU | 11 imagens compiladas para objetos x64; duas imagens com lacunas no pipeline |
+| Tradução SPU | 12 imagens compiladas para objetos x64 em ensaios locais. A imagem restante tem 20 palavras sem classificação segura. |
 | Pipeline integrado | Dados locais preparados com manifesto; builds CMake `diagnostic` e `release` validados |
-| Prefixo real da inicialização | PPU antecipadamente compilada, loader/BSS, stack, argumentos, TLS, aquisição/liberação de mutexes, ID de thread, consulta/alocação de memória e relógio monotônico |
-| Verificação do host | Treze testes CTest; 25 testes Python das automações |
+| Prefixo real da inicialização | Ambos os presets retornaram da criação de semáforo e reproduziram a parada controlada de 256 intervalos. O ensaio OPD isolado de 481 intervalos avançou até uma chamada interna do 73º inicializador. |
+| Verificação do host | 16 testes CTest por preset e 25 testes Python |
 | Boot completo, menu e luta | Pendentes de implementação e validação |
 
 A função isolada foi testada com um oráculo de semântica e verificação do contexto PPU. O host atual avança por código original recompilado, incluindo reservas atômicas, e para explicitamente em lacunas. Lock/unlock e o alocador já foram alcançados no prefixo real; políticas de prioridade e threads convidados continuam pendentes. Testes sintéticos de memória, concorrência e relógio complementam o trace real; esses resultados não comprovam uma luta funcional. [Evidências atuais](specs/002-playable-prototype/validation.md) · [Ensaios de viabilidade](specs/001-feasibility/validation.md).
@@ -196,7 +196,7 @@ Cada marco tem critérios de aceite e evidências próprios. O trabalho atual am
 
 ## Contribuir
 
-O projeto usa **Spec-Driven Development (SDD)**, com especificação, plano, tarefas, implementação e evidências por incremento. Comece pelas tarefas abertas e mantenha mudanças pequenas, revisáveis e registradas em microcommits.
+O projeto usa **Spec-Driven Development (SDD)**, com especificação, plano, tarefas, implementação e evidências por incremento. Comece pelas tarefas abertas e mantenha mudanças pequenas e revisáveis.
 
 Código, identificadores, comentários e exceções seguem o padrão em inglês. DRY, SOLID e Clean Code orientam a organização, com nomes descritivos e validações explícitas.
 

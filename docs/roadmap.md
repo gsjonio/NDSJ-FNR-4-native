@@ -23,9 +23,9 @@ Os critérios e dependências estão nas [tarefas](../specs/002-playable-prototy
 
 ## Execução
 
-Trabalhar continuamente na próxima dependência necessária, sem pedir confirmação a cada etapa. Bloqueios técnicos levam a diagnóstico, correção e nova validação. Perguntar apenas por material indispensável, decisão do usuário ou mudança do objetivo. Cada atualização informa percentual, entrega concluída, trabalho atual e bloqueio concreto.
+O [plano de implementação do incremento 002](../specs/002-playable-prototype/plan.md) é a fila do orquestrador. Trabalhar continuamente na próxima dependência necessária, sem pedir confirmação a cada etapa. Bloqueios técnicos levam a diagnóstico, correção e nova validação. Perguntar apenas por material indispensável, decisão do usuário ou mudança do objetivo. Registrar progresso, evidência e próxima ação no [estado do projeto](../PS3_PROJECT_STATE.md) para retomar sem reconstruir o contexto do chat.
 
-SDD proporcional e microcommits revisáveis. Código e exceções em inglês, C/C++ nos componentes do port e Python/Poetry nas automações necessárias. Código e dados derivados do jogo ficam em `local/`, fora do Git.
+SDD proporcional e alterações revisáveis no checkout. Código e exceções em inglês, C/C++ nos componentes do port e Python/Poetry nas automações necessárias. Código e dados derivados do jogo ficam em `local/`, fora do Git.
 
 Usar o PC atual como referência inicial, Ryzen 7 9800X3D e RTX 5070. Determinar resolução e cadência originais durante a integração. Preservar fidelidade e medir antes de otimizar. Carreira, online, outros pares/arenas e requisitos para outros PCs ficam fora deste protótipo.
 
@@ -49,4 +49,4 @@ O M0 prepara a equipe e as ferramentas. Os marcos abaixo situam essa infraestrut
 
 ## Próxima entrega
 
-P05/P06, implementar carga de módulos com backend nativo para os serviços NETCTL necessários ao alvo offline. A parada atual é `cellSysmoduleLoadModule`, solicitando NETCTL. A tabela de flags do candidato deixa pendente a validação de disponibilidade das APIs. O prefixo já atravessa argumentos/TLS, aquisição/liberação de mutexes, consulta de identidade, consulta/alocação de memória, relógio e um par atômico. P07 continua com duas rejeições SPU, agora com o erro de montagem de segmentos delimitado. Boot completo, menu e luta permanecem pendentes. Progresso de 20%.
+P05 continua aberta. Os dois presets já retornaram do syscall de criação de semáforo e confirmaram a fronteira de 256 intervalos na série principal. O [ensaio OPD de 481 intervalos](../specs/002-playable-prototype/validation.md#tabela-de-inicializadores-ppu) ultrapassou essa parada. A próxima ação é acrescentar, no ensaio isolado, a chamada interna observada no 73º inicializador e validar o novo trace. Em paralelo, P07 pode investigar as 20 palavras ainda não classificadas da imagem SPU restante. Boot completo, menu e luta permanecem pendentes; o progresso segue em 20%.

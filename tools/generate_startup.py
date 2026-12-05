@@ -22,7 +22,7 @@ from ppu_disasm import disassemble_bytes
 from ppu_lifter import LiftedFunction, PPULifter
 from ppu_loader import code_ranges, read_vaddr
 
-MAX_STARTUP_RANGES = 128
+MAX_STARTUP_RANGES = 256
 MAX_TRANSLATED_RANGE_BYTES = 64 * 1024
 REGISTER_INDEX_MASK = 0x1F
 SOURCE_REGISTER_SHIFT = 21
